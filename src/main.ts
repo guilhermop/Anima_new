@@ -1,4 +1,6 @@
 import './style.css';
+import ic_menu from 'lucide-static/icons/menu.svg?raw';
+import ic_x from 'lucide-static/icons/x.svg?raw';
 import ic_ghost from 'lucide-static/icons/ghost.svg?raw';
 import ic_chevron_left from 'lucide-static/icons/chevron-left.svg?raw';
 import ic_chevron_right from 'lucide-static/icons/chevron-right.svg?raw';
@@ -41,7 +43,7 @@ import legado from './legacy.json';
 import elanfx from './elanfx.json';
 const SKS = habs as { id: string; nome: string; g: string; a: string }[];
 
-const ICONS: Record<string, string> = { ghost: ic_ghost, 'chevron-left': ic_chevron_left, 'chevron-right': ic_chevron_right, 'scroll-text': ic_scroll_text, 'dumbbell': ic_dumbbell, 'users': ic_users, 'swords': ic_swords, 'flame': ic_flame, 'sparkles': ic_sparkles, 'route': ic_route, 'brain': ic_brain, 'badge-plus': ic_badge_plus, 'backpack': ic_backpack, 'graduation-cap': ic_graduation_cap, 'moon-star': ic_moon_star, 'user': ic_user, 'sun': ic_sun, 'moon': ic_moon, 'printer': ic_printer, 'download': ic_download, 'upload': ic_upload, 'rotate-ccw': ic_rotate_ccw, 'coins': ic_coins, 'shield': ic_shield, 'scale': ic_scale, 'package-open': ic_package_open };
+const ICONS: Record<string, string> = { menu: ic_menu, x: ic_x, ghost: ic_ghost, 'chevron-left': ic_chevron_left, 'chevron-right': ic_chevron_right, 'scroll-text': ic_scroll_text, 'dumbbell': ic_dumbbell, 'users': ic_users, 'swords': ic_swords, 'flame': ic_flame, 'sparkles': ic_sparkles, 'route': ic_route, 'brain': ic_brain, 'badge-plus': ic_badge_plus, 'backpack': ic_backpack, 'graduation-cap': ic_graduation_cap, 'moon-star': ic_moon_star, 'user': ic_user, 'sun': ic_sun, 'moon': ic_moon, 'printer': ic_printer, 'download': ic_download, 'upload': ic_upload, 'rotate-ccw': ic_rotate_ccw, 'coins': ic_coins, 'shield': ic_shield, 'scale': ic_scale, 'package-open': ic_package_open };
 const ico = (n: string, cls = 'h-4 w-4') => (ICONS[n] ?? '').replace(/<!--[\s\S]*?-->/, '').replace(/class="[^"]*"/, `class="${cls}" aria-hidden="true"`);
 const TAB_ICON: Record<string, string> = { inv: 'ghost', sheet: 'scroll-text', atr: 'dumbbell', raca: 'users', cmb: 'swords', ki: 'flame', mag: 'sparkles', via: 'route', sob: 'brain', vant: 'badge-plus', eq: 'backpack', sec: 'graduation-cap', elan: 'moon-star' };
 const BONUS = [0, -30, -20, -10, -5, 0, 5, 5, 10, 10, 15, 20, 20, 25, 25, 30, 35, 35, 40, 40, 45];
@@ -71,7 +73,7 @@ interface State { nome: string; nivel: number; classe: string; at: Record<string
 const novo = (): State => ({ nome: '', nivel: 1, classe: 'guerrero', at: Object.fromEntries(ATTRS.map(([k]) => [k, 5])), pts: {}, vida: 0, elan: {}, vent: [], nat: {}, raca: 'RAZA_HUMANO', sexo: 'h', dons: [], vias: [], livres: {}, ouro: [0, 0, 0], eq: [], custom: [], invoc: [], avatar: '', pcExtra: 0, donOpt: {}, natAb: [], novel: [] });
 const KEY = 'anima-forge';
 let s: State = { ...novo(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-let tab = 'sheet', lastTab = '', vsub = 'v', busca = '', esub = 'a';
+let tab = 'sheet', lastTab = '', menuOpen = false, vsub = 'v', busca = '', esub = 'a';
 const open = new Set<string>();
 type V = (typeof vantagens)[number];
 const vById = (id: string) => vantagens.find(v => v.id === id) as V;
@@ -189,7 +191,7 @@ const GRUPOS_EQ: Record<string, string> = { animales: 'Animals', calzado: 'Footw
 const infoEq = (t: string, i: Item) => (t === 'a' ? `damage ${i.dm}${i.b || fxDano() ? ` +${(i.b ? bonus(A(i.b)) : 0) + fxDano()}` : ''}, speed ${i.v >= 0 ? '+' : ''}${i.v}, STR ${i.fu}${i.f2 ? '/' + i.f2 : ''}, critical ${i.k.filter(Boolean).join('/')}${i.e.length ? ', ' + i.e.join(', ') : ''}` : t === 'r' ? `${i.l}, ${i.cl}, TA ${i.ta.join('/')}, requires armor ${i.rq}` : i.w ? `${i.w} kg` : '');
 const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const TIPOS_MAG = ['Weapon', 'Armor', 'Shield', 'Staff', 'Wand', 'Ring', 'Amulet', 'Cloak', 'Boots', 'Gloves', 'Helm', 'Belt', 'Orb', 'Tome', 'Other'];
-const FIELD = 'rounded bg-slate-900 px-3 py-1.5 text-sm outline-none ring-1 ring-slate-700 focus:ring-amber-500';
+const FIELD = 'field';
 const novoEf = (): Efeito => ({ nome: '', dif: '', custo: '', atk: '', def: '', acao: 'Active', efeito: '', dur: '', desc: '' });
 const iField = (i: number, k: string, label: string, v: string, o: { j?: number; area?: boolean; ph?: string; cls?: string; list?: string } = {}) => {
   const at = `data-f="inv" data-i="${i}" ${o.j !== undefined ? `data-j="${o.j}"` : ''} data-k="${k}" aria-label="${label}"`;
@@ -265,15 +267,14 @@ const pv = () => 20 + 10 * A('con') + bonus(A('con')) + s.nivel * K().vidaNivel 
 const turnoVent = () => s.vent.reduce((a, x) => a + (ef(x) === 'reflejosRapidos' ? (x.c === 1 ? 25 : x.c === 2 ? 45 : 60) : ef(x) === 'reaccionLenta' ? 30 * x.c : 0), 0);
 const ini = () => 20 + bonus(A('agi')) + bonus(A('des')) + s.nivel * K().turnoNivel + turnoVent();
 
-const BT = 'h-7 w-7 rounded bg-slate-800 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition';
+const BT = 'btn h-7 w-7 px-0 text-amber-300 hover:bg-amber-500 hover:text-slate-950';
 const step = (act: string, k: string, v: string | number, d = 1) =>
-  `<div class="flex items-center gap-2"><button data-act="${act}" data-k="${k}" data-d="-${d}" class="${BT}">−</button><span class="w-12 text-center font-mono">${v}</span><button data-act="${act}" data-k="${k}" data-d="${d}" class="${BT}">+</button></div>`;
+  `<div class="flex items-center gap-2"><button data-act="${act}" data-k="${k}" data-d="-${d}" class="${BT}">−</button><span class="w-12 text-center tabular-nums">${v}</span><button data-act="${act}" data-k="${k}" data-d="${d}" class="${BT}">+</button></div>`;
 const row = (label: string, right: string, hint = '') =>
   `<div class="flex items-center justify-between gap-3 border-b border-slate-800/60 py-2 last:border-0"><div class="min-w-0"><div class="truncate sm:whitespace-normal">${label}</div>${hint ? `<div class="text-xs text-slate-500">${hint}</div>` : ''}</div><div class="flex shrink-0 items-center gap-3">${right}</div></div>`;
-const card = (t: string, body: string, icon = '') => `<section class="rounded-xl border border-slate-800 bg-slate-900/60 p-4 shadow-lg shadow-black/20"><h2 class="mb-2 flex items-center gap-2 border-b-2 border-amber-500/40 pb-1 font-serif text-sm font-bold uppercase tracking-wider text-amber-400">${icon ? ico(icon, 'h-4 w-4 shrink-0') : ''}${t}</h2>${body}</section>`;
-const chip = (l: string, v: string | number, bad = false, cor = 'text-amber-300') => `<div class="min-w-[4.8rem] shrink-0 snap-start rounded-lg border-b-2 border-amber-500/70 bg-slate-900 px-3 py-1 text-center ring-1 ${bad ? 'ring-red-500/70' : 'ring-slate-700'}"><div class="text-[10px] uppercase tracking-widest text-slate-500">${l}</div><div class="font-mono text-base font-bold ${bad ? 'text-red-400' : cor}">${v}</div></div>`;
+const card = (t: string, body: string, icon = '') => `<section class="card"><h2 class="card-title">${icon ? ico(icon, 'h-4 w-4 shrink-0') : ''}${t}</h2>${body}</section>`;
 
-const box = (l: string, v: string | number) => `<div class="rounded-lg bg-slate-900 px-3 py-2 text-center ring-1 ring-slate-700"><div class="text-[10px] uppercase tracking-widest text-slate-500">${l}</div><div class="font-mono text-lg font-bold text-amber-300">${v}</div></div>`;
+const box = (l: string, v: string | number) => `<div class="stat py-2"><div class="stat-label">${l}</div><div class="text-lg font-semibold tabular-nums text-amber-300">${v}</div></div>`;
 const attrCard = (k: string, n: string, edit: boolean) => {
   const v = A(k), b = bonus(v);
   return `<div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-center shadow-md shadow-black/10"><div class="text-[10px] font-semibold uppercase tracking-widest text-slate-500">${n}</div><div class="font-serif text-2xl font-bold text-amber-400">${v}</div><div class="text-xs text-slate-400">${b >= 0 ? '+' : ''}${b} bonus</div>${v !== s.at[k] ? `<div class="text-[10px] text-slate-500">base ${s.at[k]}</div>` : ''}${edit ? `<div class="mt-2 flex justify-center gap-2">${[['−', -1], ['+', 1]].map(([l, d]) => `<button data-act="at" data-k="${k}" data-d="${d}" class="${BT}" aria-label="${l === '+' ? 'Increase' : 'Decrease'} ${n}">${l}</button>`).join('')}</div>` : ''}</div>`;
@@ -292,20 +293,20 @@ function folha(): string {
     card('Attributes', gridAttrs(false), 'dumbbell') +
     card('Vitals', `<div class="grid grid-cols-3 gap-2">${box('Life', pv())}${box('Initiative', ini())}${box('Regeneration', regen())}${box('Ki', kiTotal())}${box('Zeon', finalMag('zeon', ''))}${box('Free DP', dpLivre())}</div>`, 'flame') +
     card('Combat and resistances', `<div class="grid grid-cols-4 gap-2">${COMBATE.map(([k, n, a]) => box(n, final(k, a))).join('')}</div><div class="mt-2 grid grid-cols-5 gap-2">${REST.map(([r, n, a]) => box(n, resist(r, a))).join('')}</div>`, 'swords') +
-    card('Secondary abilities', hab.length ? hab.map(h => row(h.nome, `<span class="font-mono text-amber-300">${skFinal(h)}</span>`)).join('') : vazio('No secondary abilities trained yet.'), 'graduation-cap') +
+    card('Secondary abilities', hab.length ? hab.map(h => row(h.nome, `<span class="tabular-nums text-amber-300">${skFinal(h)}</span>`)).join('') : vazio('No secondary abilities trained yet.'), 'graduation-cap') +
     card('Advantages and disadvantages', chips(s.vent.map(x => vById(x.id).nome + optLabel(x.o))), 'badge-plus') +
     card('Magic paths and Elan', chips([...s.vias.map(v => `${viaOf(v.id).nome} ${v.n}`), ...elanLista.map(e => `${e.g.nome} ${e.sync}${s.dons.some(d => e.g.dons.some(x => x.id === d)) ? ' · gifts' : ''}`)]), 'sparkles') +
     card('Invocations', s.invoc.length ? s.invoc.map(v => `<div class="border-b border-slate-800/60 py-1.5 last:border-0"><div class="font-medium">${esc(v.nome) || 'Unnamed invocation'}</div><div class="text-xs text-slate-500">${v.efeitos.map(e => `${esc(e.nome) || 'Effect'}${e.dif || e.custo ? ` (Diff ${esc(e.dif) || '-'} / Cost ${esc(e.custo) || '-'})` : ''}`).join(' · ') || 'No effects'}</div></div>`).join('') : vazio('No invocations yet.'), 'ghost') +
     card('Equipment', `${chips(mon.map(m => m.it.n + (m.x.t === 'r' && m.x.w ? ' (worn)' : '')))}<p class="mt-2 text-sm text-slate-400">Balance: ${fmt(saldo())}</p>`, 'backpack') +
-    card('Magic items', s.custom.length ? s.custom.map(c => row(esc(c.nome) || 'Unnamed item', `<span class="font-mono text-amber-300">${c.bonus ? '+' + c.bonus : '0'}</span>`, `${esc(c.tipo)}${c.desc ? ' · ' + esc(c.desc).slice(0, 90) : ''}`)).join('') : vazio('No magic items yet.'), 'sparkles');
+    card('Magic items', s.custom.length ? s.custom.map(c => row(esc(c.nome) || 'Unnamed item', `<span class="tabular-nums text-amber-300">${c.bonus ? '+' + c.bonus : '0'}</span>`, `${esc(c.tipo)}${c.desc ? ' · ' + esc(c.desc).slice(0, 90) : ''}`)).join('') : vazio('No magic items yet.'), 'sparkles');
 }
 function painel(): string {
   if (tab === 'sheet') return folha();
   if (tab === 'atr') return card('Attributes', gridAttrs(true), 'dumbbell') +
-    card('Resistances and regeneration', REST.map(([r, n, a]) => row(n, `<span class="font-mono text-amber-300">${resist(r, a)}</span>`, `presence ${30 + 5 * (s.nivel - 1)} + ${ABR(a)} bonus${s.vent.some(x => HALF[vById(x.id).ef] === r) ? ', halved' : ''}`)).join('') + row('Regeneration', `<span class="font-mono text-amber-300">${regen()}</span>`, 'CON base + advantages'));
+    card('Resistances and regeneration', REST.map(([r, n, a]) => row(n, `<span class="tabular-nums text-amber-300">${resist(r, a)}</span>`, `presence ${30 + 5 * (s.nivel - 1)} + ${ABR(a)} bonus${s.vent.some(x => HALF[vById(x.id).ef] === r) ? ', halved' : ''}`)).join('') + row('Regeneration', `<span class="tabular-nums text-amber-300">${regen()}</span>`, 'CON base + advantages'));
   if (tab === 'cmb') {
     const g = gasto(CMBK);
-    return card('Combat abilities', COMBATE.map(([k, n, a]) => row(n, step('pt', k, s.pts[k] || 0, 5) + `<div class="w-16 text-right font-mono text-amber-300">${final(k, a)}</div>`, `${K()[k]} DP per point, base ${ABR(a)}`)).join('') +
+    return card('Combat abilities', COMBATE.map(([k, n, a]) => row(n, step('pt', k, s.pts[k] || 0, 5) + `<div class="w-16 text-right tabular-nums text-amber-300">${final(k, a)}</div>`, `${K()[k]} DP per point, base ${ABR(a)}`)).join('') +
       `<p class="mt-3 text-sm ${g > limCmb() ? 'text-red-400' : 'text-slate-400'}">Combat: ${g}/${limCmb()} DP (class limit, includes Ki)</p>`) +
       card('Life', row('Life multiples', step('vida', '', s.vida), `${K().vidaMult} DP each, adds CON per multiple`));
   }
@@ -333,8 +334,8 @@ function painel(): string {
         const ops = magia.libre.filter(c => c.l <= lim && !c.x.includes(v.nome) && (!Object.values(s.livres).includes(c.n) || c.n === atual));
         return row(`Free spell (level ${l})`, `<select data-f="livre" data-k="${k}" class="max-w-44 rounded bg-slate-800 px-1 py-1 text-sm"><option value="">-</option>${ops.map(c => `<option value="${c.n}" ${c.n === atual ? 'selected' : ''}>${c.n} (${c.l})</option>`).join('')}</select>`, `up to level ${lim}`);
       }).join('');
-      const feit = v.c.map(c => `<div class="flex justify-between py-0.5 text-sm ${c.l <= x.n ? 'text-amber-200' : 'text-slate-600'}"><span>${c.n}</span><span class="font-mono">${c.l}</span></div>`).join('');
-      return `<details data-g="${key}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(key) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${v.nome}</span><span class="font-mono text-xs text-slate-400">level ${x.n}, cost ${viaCoste(i)} per level</span></summary><div class="flex flex-wrap items-center gap-2 pb-2">${BTN('via', v.id, -10, '−10')}${BTN('via', v.id, -2, '−2')}${BTN('via', v.id, 2, '+2')}${BTN('via', v.id, 10, '+10')}<span class="flex-1"></span>${BTN('viadel', String(i), 0, 'Remove path')}</div>${slots}<div class="mt-2 border-t border-slate-800 pt-2">${feit}</div></details>`;
+      const feit = v.c.map(c => `<div class="flex justify-between py-0.5 text-sm ${c.l <= x.n ? 'text-amber-200' : 'text-slate-600'}"><span>${c.n}</span><span class="tabular-nums">${c.l}</span></div>`).join('');
+      return `<details data-g="${key}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(key) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${v.nome}</span><span class="tabular-nums text-xs text-slate-400">level ${x.n}, cost ${viaCoste(i)} per level</span></summary><div class="flex flex-wrap items-center gap-2 pb-2">${BTN('via', v.id, -10, '−10')}${BTN('via', v.id, -2, '−2')}${BTN('via', v.id, 2, '+2')}${BTN('via', v.id, 10, '+10')}<span class="flex-1"></span>${BTN('viadel', String(i), 0, 'Remove path')}</div>${slots}<div class="mt-2 border-t border-slate-800 pt-2">${feit}</div></details>`;
     }).join('<div class="h-2"></div>');
     return card('Magic paths', temDon() ? `<p class="text-sm ${livre < 0 ? 'text-red-400' : 'text-slate-400'}">Path levels: ${gasto}/${pool} (free ${livre}). Maximum of ${NMAX} per path. A path opposite to one you already chose costs double, and so does Necromancy unless it is the first.</p>` : '<p class="text-sm text-amber-300">To use paths you need the "The Gift" advantage (Advantages tab) and points in Magic Level (Magic tab).</p>') +
       (disp.length && temDon() ? `<div class="flex gap-2"><select data-vsel class="rounded bg-slate-900 px-2 py-2 ring-1 ring-slate-700">${disp.map(v => `<option value="${v.id}">${v.nome} (opposite: ${v.oppn})</option>`).join('')}</select><button data-act="viaadd" class="rounded bg-amber-500 px-4 py-2 text-slate-950">Add path</button></div>` : '') + `<div class="space-y-1">${lista}</div>`;
@@ -351,27 +352,27 @@ function painel(): string {
     const grupos = [...new Set(cat.map(gname))].sort();
     const lista = grupos.map(g => `<details data-g="eq:${esub}:${g}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(`eq:${esub}:${g}`) || q ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">${g}</summary>${cat.filter(i => gname(i) === g).map(i => `<div data-n="${i.n.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !i.n.toLowerCase().includes(q) ? 'hidden' : ''}"><div><div class="text-sm">${i.n}</div><div class="text-xs text-slate-500">${fmt(cobre(i.p))}, ${i.w} kg${infoEq(esub, i) ? ', ' + infoEq(esub, i) : ''}</div></div><button data-act="eadd" data-k="${esub}:${i.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950">Buy</button></div>`).join('')}</details>`).join('');
     const kg = mon.reduce((a, m) => a + m.it.w, 0);
-    return card('Money', `<div class="flex flex-wrap items-center gap-3 text-sm">${['gold', 'silver', 'copper'].map((n, k) => `<label class="flex items-center gap-1">${n}<input type="number" min="0" data-f="ouro" data-k="${k}" value="${s.ouro[k]}" class="w-20 rounded bg-slate-900 px-2 py-1 text-right ring-1 ring-slate-700"></label>`).join('')}<span class="${saldo() < 0 ? 'text-red-400' : 'text-amber-300'}">Balance: <b class="font-mono">${fmt(saldo())}</b></span><span class="text-slate-500">1 gold = 10 silver = 100 copper</span>${riqueza() ? `<span class="text-emerald-400">+${fmt(riqueza())} from Starting Wealth</span>` : ''}</div>`) +
+    return card('Money', `<div class="flex flex-wrap items-center gap-3 text-sm">${['gold', 'silver', 'copper'].map((n, k) => `<label class="flex items-center gap-1">${n}<input type="number" min="0" data-f="ouro" data-k="${k}" value="${s.ouro[k]}" class="w-20 rounded bg-slate-900 px-2 py-1 text-right ring-1 ring-slate-700"></label>`).join('')}<span class="${saldo() < 0 ? 'text-red-400' : 'text-amber-300'}">Balance: <b class="tabular-nums">${fmt(saldo())}</b></span><span class="text-slate-500">1 gold = 10 silver = 100 copper</span>${riqueza() ? `<span class="text-emerald-400">+${fmt(riqueza())} from Starting Wealth</span>` : ''}</div>`) +
       card('Your items', (dono || vazio('Nothing bought yet.')) + (mon.length || TIPOS.some((_, k) => natTA(k)) ? `<p class="mt-2 text-sm text-slate-400">Total weight: ${Math.round(kg * 10) / 10} kg${vest.length || TIPOS.some((_, k) => natTA(k)) ? `. Worn protection: ${TIPOS.map((n, k) => `${n} ${ta[k]}`).join(', ')}. Natural penalty ${vest.reduce((a, v) => a + v.pn, 0)}, movement restriction ${vest.reduce((a, v) => a + v.rm, 0)}.` : ''}</p>` : '')) +
       `<div class="flex gap-2">${sub.map(([k, n]) => `<button data-act="esub" data-k="${k}" class="rounded-full px-4 py-1.5 text-sm ${esub === k ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 hover:bg-slate-800'}">${n}</button>`).join('')}${esub === 'c' ? '' : `<input data-q value="${busca}" placeholder="Search..." class="min-w-0 flex-1 rounded bg-slate-900 px-3 py-1.5 text-sm outline-none ring-1 ring-slate-700 focus:ring-amber-500">`}</div>${esub === 'c' ? `<div class="space-y-4">${customUI()}</div>` : `<div class="space-y-2">${lista}</div>`}`;
   }
   if (tab === 'inv') return `<div class="space-y-4">${invUI()}</div>`;
   if (tab === 'vant') {
     const dis = vsub === 'd', P = pcs(s.vent), q = busca.toLowerCase();
-    const sel = s.vent.map((x, i) => ({ x, i, v: vById(x.id) })).map(({ x, i, v }) => row(v.nome + (x.o ? ` (${ATTRS.find(a => a[0] === x.o)?.[1] ?? SKN[x.o] ?? CATN[x.o]})` : ''), `<div class="flex items-center gap-3"><span class="font-mono ${v.dis ? 'text-emerald-400' : 'text-amber-300'}">${v.dis ? '+' + -x.c : '-' + x.c} CP</span><button data-act="vdel" data-k="${i}" class="${BT}">×</button></div>`, v.gn)).join('');
+    const sel = s.vent.map((x, i) => ({ x, i, v: vById(x.id) })).map(({ x, i, v }) => row(v.nome + (x.o ? ` (${ATTRS.find(a => a[0] === x.o)?.[1] ?? SKN[x.o] ?? CATN[x.o]})` : ''), `<div class="flex items-center gap-3"><span class="tabular-nums ${v.dis ? 'text-emerald-400' : 'text-amber-300'}">${v.dis ? '+' + -x.c : '-' + x.c} CP</span><button data-act="vdel" data-k="${i}" class="${BT}">×</button></div>`, v.gn)).join('');
     const grupos = [...new Set(vantagens.filter(v => v.dis === dis).map(v => v.gn))].sort();
     const lista = grupos.map(g => `<details data-g="${g}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(g) || q ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">${g}</summary>${vantagens.filter(v => v.dis === dis && v.gn === g).map(v => {
       const c = v.custos[0], m = motivo(v, c);
-      const sl = v.custos.length > 1 ? `<select data-vc="${v.id}" class="rounded bg-slate-800 px-1 py-1 text-sm">${v.custos.map(k => `<option>${k}</option>`).join('')}</select>` : `<span class="w-8 text-center font-mono text-sm">${c}</span>`;
+      const sl = v.custos.length > 1 ? `<select data-vc="${v.id}" class="rounded bg-slate-800 px-1 py-1 text-sm">${v.custos.map(k => `<option>${k}</option>`).join('')}</select>` : `<span class="w-8 text-center tabular-nums text-sm">${c}</span>`;
       return `<div data-n="${v.nome.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !v.nome.toLowerCase().includes(q) ? 'hidden' : ''}" title="${v.desc.replace(/"/g, '&quot;')}"><span class="text-sm">${v.nome}${APLICA.has(v.ef) ? ' <span class="rounded bg-emerald-900/60 px-1.5 text-[10px] text-emerald-300">on sheet</span>' : ''}</span><div class="flex items-center gap-2">${OPC(v.lista) ? `<select data-vo="${v.id}" class="max-w-40 rounded bg-slate-800 px-1 py-1 text-sm">${OPC(v.lista)!.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>` : ''}${sl}<button data-act="vadd" data-k="${v.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950 disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>Add</button></div></div>`;
     }).join('')}</details>`).join('');
-    return card('Creation points', `<p class="text-sm text-slate-300">Free: <b class="font-mono ${P.g < 0 ? 'text-red-400' : 'text-amber-300'}">${P.g}</b>${P.d ? ` | Gift: ${P.d}` : ''}${P.p ? ` | Psychic: ${P.p}` : ''}${P.t ? ` | Background: ${P.t}` : ''}. Up to 3 disadvantages, each gives CP back.</p>${row('Extra CP', step('pcx', '', s.pcExtra), 'From level-ups: characteristic increases exchanged for CP')}${sel}`) +
+    return card('Creation points', `<p class="text-sm text-slate-300">Free: <b class="tabular-nums ${P.g < 0 ? 'text-red-400' : 'text-amber-300'}">${P.g}</b>${P.d ? ` | Gift: ${P.d}` : ''}${P.p ? ` | Psychic: ${P.p}` : ''}${P.t ? ` | Background: ${P.t}` : ''}. Up to 3 disadvantages, each gives CP back.</p>${row('Extra CP', step('pcx', '', s.pcExtra), 'From level-ups: characteristic increases exchanged for CP')}${sel}`) +
       `<div class="flex gap-2">${[['v', 'Advantages'], ['d', 'Disadvantages']].map(([k, n]) => `<button data-act="vsub" data-k="${k}" class="rounded-full px-4 py-1.5 text-sm ${vsub === k ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 hover:bg-slate-800'}">${n}</button>`).join('')}<input data-q value="${busca}" placeholder="Search..." class="min-w-0 flex-1 rounded bg-slate-900 px-3 py-1.5 text-sm outline-none ring-1 ring-slate-700 focus:ring-amber-500"></div>` +
       `<div class="space-y-2">${lista}</div>`;
   }
   if (tab === 'mag') {
     const lim = Math.floor(K().limSob * total()), g = gasto(MAGK), viaMax = Math.floor(total() / 10);
-    return card('Magic', MAG.map(([k, n, st, a]) => row(n, step('pt', k, s.pts[k] || 0, st) + `<div class="w-16 text-right font-mono text-amber-300">${finalMag(k, a)}</div>`,
+    return card('Magic', MAG.map(([k, n, st, a]) => row(n, step('pt', k, s.pts[k] || 0, st) + `<div class="w-16 text-right tabular-nums text-amber-300">${finalMag(k, a)}</div>`,
       k === 'zeon' ? `${K().zeon} DP per 5 Zeon, base ${zeonBase(A('pod'))} (Power)` : k === 'via' ? `1 DP per level, maximum ${viaMax} DP` : `${preco(k)} DP per point`)).join('') +
       `<p class="mt-3 text-sm ${g > lim || (s.pts.via || 0) > viaMax ? 'text-red-400' : 'text-slate-400'}">Supernatural: ${g}/${lim} DP (class limit)</p>`);
   }
@@ -382,7 +383,7 @@ function painel(): string {
     return card('Natural bonus', `<p class="text-sm ${natOk() ? 'text-slate-400' : 'text-red-400'}">${semNat() ? 'No natural bonus (disadvantage).' : `Physical ${u.f}/${s.nivel}, mental ${u.m}/${s.nivel}${extraNat() ? `, extra ${u.sobra}/${s.nivel}` : ''}. Each point adds the skill's attribute bonus again.`}</p>`) +
       naCard('na', 'Natural Ability (+10)', 'Choose 5 different secondary abilities at each level. Each choice adds +10.') + (ehNovel() ? naCard('nv', 'Freelancer innate bonus (+10)', 'The Freelancer gets 5 more choices at each level, also +10 each.') : '') +
       SEC.map(([g, n]) => card(`${n} <span class="text-sm text-slate-500">${K()[g]} DP per point</span>`, SKS.filter(h => h.g === g).map(h => row(h.nome,
-        `<div class="flex items-center gap-3"><div class="text-center"><div class="text-[10px] text-slate-500">pts</div>${step('pt', h.id, s.pts[h.id] || 0, 5)}</div>${semNat() ? '' : `<div class="text-center"><div class="text-[10px] text-slate-500">nat</div>${step('nat', h.id, s.nat[h.id] || 0)}</div>`}<span class="w-12 text-right font-mono text-amber-300">${skFinal(h)}</span></div>`,
+        `<div class="flex items-center gap-3"><div class="text-center"><div class="text-[10px] text-slate-500">pts</div>${step('pt', h.id, s.pts[h.id] || 0, 5)}</div>${semNat() ? '' : `<div class="text-center"><div class="text-[10px] text-slate-500">nat</div>${step('nat', h.id, s.nat[h.id] || 0)}</div>`}<span class="w-12 text-right tabular-nums text-amber-300">${skFinal(h)}</span></div>`,
         `${ABR(h.a)} ${bonus(A(h.a)) >= 0 ? '+' : ''}${bonus(A(h.a))}${reducao(h) ? `, cost ${precoSk(h)} DP (reduced)` : ''}${bonusVant(h) ? `, advantages +${bonusVant(h)}` : ''}${natAbBonus(h) ? `, natural ability +${natAbBonus(h)}` : ''}`)).join(''))).join('');
   }
   const soma = Object.values(s.elan).reduce((a, b) => a + b, 0);
@@ -392,42 +393,48 @@ function painel(): string {
       const tem = s.dons.includes(d.id), m = tem ? '' : elMotivo(g, d);
       return `<div class="flex items-center justify-between gap-2 border-t border-slate-800 py-1.5 text-sm"><div><span class="${tem ? 'text-amber-300' : ''}">${d.nome}</span><div class="text-xs text-slate-500">cost ${d.c}, min. ${d.min}${d.req.length ? `, requires ${d.req.map(r => g.dons.find(x => x.id === r)?.nome ?? r).join(', ')}` : ''}</div>${fxInfo(d.id, tem)}</div><button data-act="edon" data-k="${d.id}" class="rounded px-3 py-1 ${tem ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-amber-300 hover:bg-amber-500 hover:text-slate-950'} disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>${tem ? 'Remove' : 'Acquire'}</button></div>`;
     }).join('');
-    return `<details data-g="elan:${g.nome}" class="rounded-lg bg-slate-900/50 px-3" ${open.has('elan:' + g.nome) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${g.nome}</span><span class="font-mono text-xs text-slate-400">${sync ? `${sync - gasto}/${sync} free` : 'no Elan'}</span></summary>${row('Synchronization', `<div class="flex items-center gap-2"><button data-act="elan" data-k="${g.nome}" data-d="-1" class="${BT}" aria-label="Decrease ${g.nome} synchronization">−</button><input type="number" inputmode="numeric" min="${gasto}" max="100" step="1" data-f="elansync" data-k="${g.nome}" value="${sync}" class="${FIELD} w-20 text-center" aria-label="${g.nome} synchronization"><button data-act="elan" data-k="${g.nome}" data-d="1" class="${BT}" aria-label="Increase ${g.nome} synchronization">+</button></div>`, `type a value from ${gasto} to 100 (the minimum is what you already spent on gifts)`)}${dons}</details>`;
+    return `<details data-g="elan:${g.nome}" class="rounded-lg bg-slate-900/50 px-3" ${open.has('elan:' + g.nome) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${g.nome}</span><span class="tabular-nums text-xs text-slate-400">${sync ? `${sync - gasto}/${sync} free` : 'no Elan'}</span></summary>${row('Synchronization', `<div class="flex items-center gap-2"><button data-act="elan" data-k="${g.nome}" data-d="-1" class="${BT}" aria-label="Decrease ${g.nome} synchronization">−</button><input type="number" inputmode="numeric" min="${gasto}" max="100" step="1" data-f="elansync" data-k="${g.nome}" value="${sync}" class="${FIELD} w-20 text-center" aria-label="${g.nome} synchronization"><button data-act="elan" data-k="${g.nome}" data-d="1" class="${BT}" aria-label="Increase ${g.nome} synchronization">+</button></div>`, `type a value from ${gasto} to 100 (the minimum is what you already spent on gifts)`)}${dons}</details>`;
   }).join('<div class="h-2"></div>'));
   return `<div class="grid gap-4 md:grid-cols-2">${col('Beryl')}${col('Shajad')}</div><p class="mt-3 text-sm text-slate-400">Total synchronization: ${soma}. Gifts acquired: ${s.dons.length}.</p>`;
 }
 
+const GRUPOS_NAV: [string, string[]][] = [['Overview', ['sheet']], ['Character', ['atr', 'raca', 'cmb', 'sec']], ['Powers', ['ki', 'mag', 'via', 'sob', 'inv', 'elan']], ['Build', ['vant', 'eq']]];
 function render() {
-  const prevNav = document.getElementById('tabs')?.scrollLeft ?? 0;
   const pct = clamp((dpGasto() / total()) * 100, 0, 100), duas = ['sheet', 'cmb', 'sec'].includes(tab), anim = tab !== lastTab;
   lastTab = tab;
+  const claro = document.documentElement.classList.contains('light'), ruim = dpLivre() < 0;
+  const acoes: [string, string, string][] = [['tema', ico(claro ? 'moon' : 'sun'), 'Theme'], ['print', ico('printer'), 'Print'], ['export', ico('download'), 'Export'], ['import', ico('upload'), 'Import'], ['reset', ico('rotate-ccw'), 'New']];
+  const tile = (l: string, v: string | number, cor = 'text-amber-300', bad = false, extra = '') => `<div class="stat ${bad ? 'ring-red-400/70' : ''}"><div class="stat-label">${l}</div><div class="text-base font-semibold tabular-nums ${bad ? 'text-red-400' : cor}">${v}</div>${extra}</div>`;
   document.getElementById('app')!.innerHTML = `
-  <header class="sticky top-0 z-10 print:hidden border-b border-amber-500/30 bg-slate-950/95 backdrop-blur">
-    <div class="mx-auto max-w-6xl space-y-2 px-3 pt-2">
-      <div class="space-y-2 sm:flex sm:items-center sm:gap-2 sm:space-y-0">
-      <div class="flex items-center gap-2 sm:contents">
-        <button data-act="avatar" title="Change portrait" aria-label="Change portrait" class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-900 text-slate-500 ring-1 ring-slate-700 hover:ring-amber-500 sm:order-first">${s.avatar ? `<img src="${s.avatar}" class="h-full w-full object-cover" alt="">` : ico('user', 'mx-auto h-5 w-5')}</button>
-        <input data-f="nome" value="${s.nome.replace(/"/g, '&quot;')}" placeholder="Character name" class="min-w-0 flex-1 rounded bg-slate-900 px-3 py-1.5 font-serif sm:order-1 text-base text-amber-300 outline-none ring-1 ring-slate-700 focus:ring-amber-500">
-        <div class="flex gap-1 sm:order-4">${[['tema', ico(document.documentElement.classList.contains('light') ? 'moon' : 'sun', 'h-4 w-4'), 'Theme'], ['print', ico('printer', 'h-4 w-4'), 'Print'], ['export', ico('download', 'h-4 w-4'), 'Export'], ['import', ico('upload', 'h-4 w-4'), 'Import'], ['reset', ico('rotate-ccw', 'h-4 w-4'), 'New']].map(([a, ic, n]) => `<button data-act="${a}" title="${n}" aria-label="${n}" class="inline-flex h-9 items-center rounded bg-slate-800 px-2.5 text-sm hover:bg-slate-700">${ic}<span class="ml-1 hidden lg:inline">${n}</span></button>`).join('')}</div>
-      </div>
-      <div class="flex items-center gap-2 sm:contents">
-        <select data-f="classe" class="min-w-0 flex-1 rounded bg-slate-900 px-2 py-1.5 text-sm ring-1 ring-slate-700 sm:order-2 sm:flex-none">${classes.map(c => `<option value="${c.id}" ${c.id === s.classe ? 'selected' : ''}>${c.nome}</option>`).join('')}</select>
-        <div class="ml-auto flex items-center gap-2 sm:order-3 sm:ml-0"><span class="text-xs uppercase tracking-widest text-slate-500">Level</span>${step('lvl', '', s.nivel)}</div>
-      </div>
-      </div>
-      <div class="-mx-3 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pb-1.5 pt-1 lg:[&>*]:flex-1">${chip('Free DP', dpLivre(), dpLivre() < 0)}${chip('CP', pcLivres(), pcLivres() < 0, 'text-emerald-300')}${chip('Life', pv(), false, 'text-rose-300')}${chip('Initiative', ini())}${chip('Ki', kiTotal(), false, 'text-sky-300')}${chip('Zeon', finalMag('zeon', ''), false, 'text-violet-300')}${chip('Total DP', total(), false, 'text-slate-300')}</div>
-      <div class="h-1.5 overflow-hidden rounded bg-slate-800"><div class="h-full ${dpLivre() < 0 ? 'bg-red-500' : 'bg-amber-500'} transition-all" style="width:${pct}%"></div></div>
+  <div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] print:block">
+    ${menuOpen ? '<div data-act="menu" class="fixed inset-0 z-30 bg-black/60 lg:hidden print:hidden"></div>' : ''}
+    <aside id="side" aria-label="Main navigation" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r border-slate-700/70 bg-slate-900 p-4 transition-[transform,visibility] duration-200 print:hidden lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-auto lg:translate-x-0 lg:visible ${menuOpen ? 'translate-x-0' : 'max-lg:invisible max-lg:-translate-x-full'}">
+      <div class="mb-5 flex items-center gap-3 px-2"><span class="text-amber-400">${ico('scroll-text', 'h-7 w-7')}</span><div class="min-w-0 flex-1"><div class="font-serif text-lg font-bold leading-tight tracking-wide text-amber-300">Anima Forge</div><div class="stat-label">Character builder</div></div><button data-act="menu" class="btn h-8 w-8 px-0 lg:hidden" aria-label="Close menu">${ico('x')}</button></div>
+      <nav class="space-y-4">${GRUPOS_NAV.map(([g, ks]) => `<div><div class="stat-label mb-1 px-3">${g}</div><div class="space-y-0.5">${ks.map(k => `<button data-act="tab" data-k="${k}" class="nav-item" ${tab === k ? 'aria-current="page"' : ''}>${ico(TAB_ICON[k], 'h-4 w-4 shrink-0')}<span>${TABS.find(x => x[0] === k)![1]}</span></button>`).join('')}</div></div>`).join('')}</nav>
+      <div class="mt-4 space-y-0.5 border-t border-slate-700/70 pt-3 sm:hidden"><div class="stat-label mb-1 px-3">Tools</div>${acoes.map(([a, ic, n]) => `<button data-act="${a}" class="nav-item">${ic}<span>${n}</span></button>`).join('')}</div>
+      <p class="mt-auto px-3 pt-6 text-[10px] text-slate-500">Unofficial fan tool</p>
+    </aside>
+    <div class="min-w-0">
+      <header class="sticky top-0 z-20 border-b border-slate-700/70 bg-slate-950/90 backdrop-blur print:hidden">
+        <div class="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3">
+          <button data-act="menu" class="btn h-9 w-9 shrink-0 px-0 lg:hidden" aria-label="Open menu" aria-expanded="${menuOpen}" aria-controls="side">${ico('menu', 'h-5 w-5')}</button>
+          <button data-act="avatar" title="Change portrait" aria-label="Change portrait" class="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-slate-900 text-slate-500 ring-1 ring-slate-700 outline-none transition hover:ring-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400">${s.avatar ? `<img src="${s.avatar}" class="h-full w-full object-cover" alt="">` : ico('user', 'mx-auto h-5 w-5')}</button>
+          <input data-f="nome" value="${esc(s.nome)}" placeholder="Character name" aria-label="Character name" class="field h-9 min-w-0 flex-1 font-serif text-base text-amber-300">
+          <div class="hidden gap-1 sm:flex">${acoes.map(([a, ic, n]) => `<button data-act="${a}" title="${n}" aria-label="${n}" class="btn h-9 px-2.5">${ic}<span class="hidden xl:inline">${n}</span></button>`).join('')}</div>
+        </div>
+      </header>
+      <section aria-label="Character status" class="border-b border-slate-700/70 bg-slate-950/90 backdrop-blur lg:sticky lg:top-14 lg:z-10 print:hidden">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5 lg:flex-row lg:items-center">
+          <div class="flex items-center gap-2">
+            <select data-f="classe" aria-label="Class" class="field min-w-0 flex-1 lg:w-44 lg:flex-none">${classes.map(c => `<option value="${c.id}" ${c.id === s.classe ? 'selected' : ''}>${c.nome}</option>`).join('')}</select>
+            <div class="flex items-center gap-2"><span class="stat-label">Level</span>${step('lvl', '', s.nivel)}</div>
+          </div>
+          <div class="grid flex-1 grid-cols-4 gap-2 sm:grid-cols-7">${tile('Free DP', dpLivre(), 'text-amber-300', ruim, `<div class="mt-1 h-1 overflow-hidden rounded bg-slate-800" role="progressbar" aria-label="Development points spent" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><div class="h-full ${ruim ? 'bg-red-400' : 'bg-amber-400'} transition-all" style="width:${pct}%"></div></div>`)}${tile('CP', pcLivres(), 'text-emerald-300', pcLivres() < 0)}${tile('Life', pv(), 'text-rose-300')}${tile('Initiative', ini())}${tile('Ki', kiTotal(), 'text-sky-300')}${tile('Zeon', finalMag('zeon', ''), 'text-violet-300')}${tile('Total DP', total(), 'text-slate-300')}</div>
+        </div>
+      </section>
+      <main class="mx-auto max-w-6xl px-3 py-5 pb-16 print:p-0 ${anim ? 'fade-in' : ''} ${duas ? 'lg:columns-2 lg:gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid [&>:only-child]:[column-span:all]' : 'space-y-4'}">${painel()}</main>
     </div>
-    <div class="relative mx-auto max-w-6xl"><button id="navl" data-act="navl" aria-label="Scroll tabs left" class="absolute top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900 text-amber-400 ring-1 ring-slate-700 transition-opacity hover:ring-amber-500 opacity-0 pointer-events-none left-1">${ico('chevron-left', 'h-4 w-4')}</button>
-    <nav id="tabs" class="flex gap-1 overflow-x-auto scroll-smooth px-9 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,#000_1.5rem,#000_calc(100%-1.5rem),transparent)]">${TABS.map(([k, n]) => `<button data-act="tab" data-k="${k}" title="${n}" aria-label="${n}" class="whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ${tab === k ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'}"><span class="inline-flex items-center gap-1.5">${ico(TAB_ICON[k], 'h-4 w-4')}<span class="${tab === k ? '' : 'hidden 2xl:inline'}">${n}</span></span></button>`).join('')}</nav><button id="navr" data-act="navr" aria-label="Scroll tabs right" class="absolute top-1/2 z-10 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900 text-amber-400 ring-1 ring-slate-700 transition-opacity hover:ring-amber-500 opacity-0 pointer-events-none right-1">${ico('chevron-right', 'h-4 w-4')}</button></div>
-  </header>
-  <main class="mx-auto max-w-6xl px-3 py-4 pb-16 print:p-0 ${anim ? 'fade-in' : ''} ${duas ? 'lg:columns-2 lg:gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid [&>:only-child]:[column-span:all]' : 'space-y-4'}">${painel()}</main>`;
-  const nav = document.getElementById('tabs');
-  if (nav) {
-    nav.style.scrollBehavior = 'auto'; nav.scrollLeft = prevNav; nav.style.scrollBehavior = '';
-    if (anim) document.querySelector('#tabs .bg-amber-500')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-    nav.addEventListener('scroll', navState, { passive: true }); navState();
-  }
+  </div>`;
 }
 
 const ESP: Record<string, string> = { 'Habilidad de Ataque': 'atk', 'Habilidad de Parada': 'par', 'Habilidad de Esquiva': 'esq', 'Llevar Armadura': 'arm', 'Proyección Mágica': 'mag', 'Proyección Psíquica': 'psi', Zeon: 'zeon', ACT: 'act', HB_REGENERACION_ZEONICA: 'reg', HB_NIVEL_DE_VIA: 'via', Convocar: 'conv', Dominar: 'dom', Atar: 'ata', Desconvocar: 'des' };
@@ -490,20 +497,13 @@ function importarAntigo(o: any): string[] {
   s = n;
   return av;
 }
-const navState = () => {
-  const n = document.getElementById('tabs'), l = document.getElementById('navl'), r = document.getElementById('navr');
-  if (!n || !l || !r) return;
-  const off = ['opacity-0', 'pointer-events-none'];
-  off.forEach(c => { l.classList.toggle(c, n.scrollLeft < 4); r.classList.toggle(c, n.scrollLeft + n.clientWidth >= n.scrollWidth - 4); });
-};
-window.addEventListener('resize', navState);
 const save = () => localStorage.setItem(KEY, JSON.stringify(s));
 const app = document.getElementById('app')!;
 app.addEventListener('click', e => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (!t) return;
   const { act, k = '', d = '0' } = t.dataset, n = Number(d);
-  if (act === 'tab') { tab = k; busca = ''; }
+  if (act === 'tab') { tab = k; busca = ''; menuOpen = false; }
   else if (act === 'lvl') s.nivel = clamp(s.nivel + n, 1, 30);
   else if (act === 'at') s.at[k] = clamp(s.at[k] + n, 1, 20);
   else if (act === 'pt') s.pts[k] = Math.max(0, (s.pts[k] || 0) + n);
@@ -551,7 +551,7 @@ app.addEventListener('click', e => {
     s.vent.push(so ? { id: k, c, o: so.value } : { id: k, c });
   }
   else if (act === 'tema') { const l = document.documentElement.classList.toggle('light'); localStorage.setItem('anima-tema', l ? 'light' : 'dark'); }
-  else if (act === 'navl' || act === 'navr') { const n = document.getElementById('tabs')!; n.scrollBy({ left: (act === 'navl' ? -1 : 1) * n.clientWidth * 0.6, behavior: 'smooth' }); return; }
+  else if (act === 'menu') menuOpen = !menuOpen;
   else if (act === 'avatar') { document.getElementById('avt')!.click(); return; }
   else if (act === 'avatardel') s.avatar = '';
   else if (act === 'print') {
@@ -635,3 +635,5 @@ document.getElementById('imp')!.addEventListener('change', async e => {
   } catch { alert('Invalid file.'); }
 });
 render();
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; render(); } });

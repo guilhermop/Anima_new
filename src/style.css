@@ -1,41 +1,84 @@
 @import "tailwindcss";
 
+/* ===== Design system: Anima Forge (dark fantasy) ===== */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cinzel", Georgia, serif;
+  /* vinho */
+  --color-wine-300: #d09aa8;
+  --color-wine-400: #b0566a;
+  --color-wine-500: #8a3347;
+  --color-wine-600: #702a3b;
+  --color-wine-700: #55202d;
+  --color-wine-800: #3d1721;
+}
+
+/* Tema escuro (padrão): superfícies grafite, dourado envelhecido */
+:root {
+  --color-slate-950: #131315;
+  --color-slate-900: #1b1b1e;
+  --color-slate-800: #26262a;
+  --color-slate-700: #37373d;
+  --color-slate-600: #55555d;
+  --color-slate-500: #8e8e98;
+  --color-slate-400: #a9a9b3;
+  --color-slate-300: #c8c8d0;
+  --color-slate-200: #e7e7eb;
+  --color-amber-200: #ecdcb0;
+  --color-amber-300: #dcc380;
+  --color-amber-400: #caa65f;
+  --color-amber-500: #b8923f;
+  --color-emerald-300: #7cc4a0;
+  --color-rose-300: #e09aa8;
+  --color-sky-300: #8cbbe0;
+  --color-violet-300: #b9a4e6;
+  --color-red-400: #ec7f7f;
+}
+
+/* Tema claro: pergaminho com acentos em vinho */
+html.light {
+  color-scheme: light;
+  --color-slate-950: #f3eee4;
+  --color-slate-900: #fbf8f1;
+  --color-slate-800: #ebe4d5;
+  --color-slate-700: #d3c9b4;
+  --color-slate-600: #a89d85;
+  --color-slate-500: #6a6253;
+  --color-slate-400: #504a3f;
+  --color-slate-300: #3b362e;
+  --color-slate-200: #26221c;
+  --color-amber-200: #6a1f2e;
+  --color-amber-300: #7f2c3d;
+  --color-amber-400: #7f2c3d;
+  --color-amber-500: #7f2c3d;
+  --color-wine-300: #7f2c3d;
+  --color-wine-500: #b0566a;
+  --color-wine-600: #8a3347;
+  --color-wine-700: #ead3d8;
+  --color-emerald-300: #1f6b4a;
+  --color-emerald-400: #1f6b4a;
+  --color-emerald-900: #d6efe3;
+  --color-rose-300: #9f1239;
+  --color-rose-900: #fbe3e8;
+  --color-sky-300: #1d5f8f;
+  --color-violet-300: #5b3aa6;
+  --color-red-400: #b42318;
+  --color-amber-900: #efe0b8;
+}
+
+@layer components {
+  .card { @apply rounded-xl border border-slate-700/70 bg-slate-900 p-4 shadow-lg shadow-black/20; }
+  .card-title { @apply mb-3 flex items-center gap-2 border-b border-wine-500/60 pb-2 font-serif text-sm font-semibold uppercase tracking-wider text-amber-300; }
+  .field { @apply rounded-lg bg-slate-950 px-3 py-1.5 text-sm text-slate-200 outline-none ring-1 ring-slate-700 transition placeholder:text-slate-500 focus:ring-2 focus:ring-amber-400; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-800 px-3 text-sm text-slate-200 outline-none transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-amber-400; }
+  .stat { @apply rounded-lg bg-slate-900 px-2 py-1.5 text-center ring-1 ring-slate-700/70; }
+  .stat-label { @apply text-[10px] font-medium uppercase tracking-widest text-slate-400; }
+  .nav-item { @apply flex w-full items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-left text-sm text-slate-300 outline-none transition hover:bg-slate-800 hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-amber-400; }
+  .nav-item[aria-current="page"] { @apply border-amber-400 bg-wine-700/70 font-medium text-amber-200; }
 }
 
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade 0.22s ease-out; }
-@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition-duration: 0.01ms !important; } }
 @media print { body { background: #fff !important; } section { box-shadow: none !important; } }
-
-/* Tema claro: troca as variáveis de cor do Tailwind (inspirado na ficha do D&D Beyond) */
-html.light {
-  color-scheme: light;
-  --color-slate-950: #f3f0e8;
-  --color-slate-900: #ffffff;
-  --color-slate-800: #e8e3d6;
-  --color-slate-700: #cdc6b4;
-  --color-slate-600: #a39c8a;
-  --color-slate-500: #6b665a;
-  --color-slate-400: #4d493f;
-  --color-slate-300: #38342c;
-  --color-slate-200: #24211b;
-  --color-amber-200: #8f1d1d;
-  --color-amber-300: #b42318;
-  --color-amber-400: #c53131;
-  --color-amber-500: #c53131;
-  --color-emerald-300: #047857;
-  --color-emerald-400: #047857;
-  --color-emerald-900: #d1fae5;
-  --color-rose-300: #be123c;
-  --color-rose-300: #be123c;
-  --color-rose-900: #ffe4e6;
-  --color-sky-300: #0369a1;
-  --color-violet-300: #6d28d9;
-  --color-red-400: #b91c1c;
-  --color-amber-900: #fde68a;
-}
-html.light body { background-image: radial-gradient(ellipse at top, rgba(197, 49, 49, 0.07), transparent 55%); }
-html.light header { background-color: rgba(255, 255, 255, 0.92); border-bottom-color: #c53131; }
+html.light body { background-image: radial-gradient(ellipse at top, rgba(127, 44, 61, 0.07), transparent 55%); }
