@@ -41,6 +41,7 @@ import magia from './magia.json';
 import equip from './equip.json';
 import legado from './legacy.json';
 import elanfx from './elanfx.json';
+import kiabil from './kiabil.json';
 const SKS = habs as { id: string; nome: string; g: string; a: string }[];
 
 const ICONS: Record<string, string> = { menu: ic_menu, x: ic_x, ghost: ic_ghost, 'chevron-left': ic_chevron_left, 'chevron-right': ic_chevron_right, 'scroll-text': ic_scroll_text, 'dumbbell': ic_dumbbell, 'users': ic_users, 'swords': ic_swords, 'flame': ic_flame, 'sparkles': ic_sparkles, 'route': ic_route, 'brain': ic_brain, 'badge-plus': ic_badge_plus, 'backpack': ic_backpack, 'graduation-cap': ic_graduation_cap, 'moon-star': ic_moon_star, 'user': ic_user, 'sun': ic_sun, 'moon': ic_moon, 'printer': ic_printer, 'download': ic_download, 'upload': ic_upload, 'rotate-ccw': ic_rotate_ccw, 'coins': ic_coins, 'shield': ic_shield, 'scale': ic_scale, 'package-open': ic_package_open };
@@ -69,8 +70,8 @@ const TABS: [string, string][] = [['sheet', 'Sheet'], ['atr', 'Attributes'], ['r
 interface Efeito { nome: string; dif: string; custo: string; atk: string; def: string; acao: string; efeito: string; dur: string; desc: string }
 interface Invoc { nome: string; resumo: string; pacto: string; aparencia: string; difInicial: string; custoInicial: string; efeitos: Efeito[] }
 interface Vent { id: string; c: number; o?: string }
-interface State { nome: string; nivel: number; classe: string; at: Record<string, number>; pts: Record<string, number>; vida: number; elan: Record<string, number>; vent: Vent[]; nat: Record<string, number>; raca: string; sexo: string; dons: string[]; vias: { id: string; n: number }[]; livres: Record<string, string>; ouro: number[]; eq: { t: string; id: string; w?: boolean }[]; custom: { nome: string; tipo: string; bonus: number; desc: string }[]; invoc: Invoc[]; avatar: string; pcExtra: number; donOpt: Record<string, string>; natAb: string[][]; novel: string[][] }
-const novo = (): State => ({ nome: '', nivel: 1, classe: 'guerrero', at: Object.fromEntries(ATTRS.map(([k]) => [k, 5])), pts: {}, vida: 0, elan: {}, vent: [], nat: {}, raca: 'RAZA_HUMANO', sexo: 'h', dons: [], vias: [], livres: {}, ouro: [0, 0, 0], eq: [], custom: [], invoc: [], avatar: '', pcExtra: 0, donOpt: {}, natAb: [], novel: [] });
+interface State { nome: string; nivel: number; classe: string; at: Record<string, number>; pts: Record<string, number>; vida: number; elan: Record<string, number>; vent: Vent[]; nat: Record<string, number>; raca: string; sexo: string; dons: string[]; vias: { id: string; n: number }[]; livres: Record<string, string>; ouro: number[]; eq: { t: string; id: string; w?: boolean }[]; custom: { nome: string; tipo: string; bonus: number; desc: string }[]; invoc: Invoc[]; avatar: string; pcExtra: number; donOpt: Record<string, string>; natAb: string[][]; novel: string[][]; kiHab: string[] }
+const novo = (): State => ({ nome: '', nivel: 1, classe: 'guerrero', at: Object.fromEntries(ATTRS.map(([k]) => [k, 5])), pts: {}, vida: 0, elan: {}, vent: [], nat: {}, raca: 'RAZA_HUMANO', sexo: 'h', dons: [], vias: [], livres: {}, ouro: [0, 0, 0], eq: [], custom: [], invoc: [], avatar: '', pcExtra: 0, donOpt: {}, natAb: [], novel: [], kiHab: [] });
 const KEY = 'anima-forge';
 let s: State = { ...novo(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
 let tab = 'sheet', lastTab = '', menuOpen = false, vsub = 'v', busca = '', esub = 'a';
@@ -101,12 +102,12 @@ const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const C = () => classes.find(c => c.id === s.classe) ?? classes[0];
 const K = () => C() as unknown as Record<string, number>;
 const total = () => 600 + 100 * (s.nivel - 1);
-const PRECO: Record<string, () => number> = { zeon: () => K().zeon / 5, act: () => K().costeACT, reg: () => K().costeACT / 2, via: () => 1 };
+const PRECO: Record<string, () => number> = { cm: () => 1, zeon: () => K().zeon / 5, act: () => K().costeACT, reg: () => K().costeACT / 2, via: () => 1 };
 const preco = (k: string) => (PRECO[k]?.() ?? (k.startsWith('HB_') ? precoSk(skById(k)) : k.startsWith('ki_') ? K().ki : k.startsWith('acu_') ? K().acum : K()[k] ?? 0));
 const custo = (k: string) => preco(k) * (s.pts[k] || 0);
 const gasto = (ks: string[]) => ks.reduce((a, k) => a + custo(k), 0);
 const KIK = KIA.flatMap(([k]) => ['ki_' + k, 'acu_' + k]);
-const CMBK = [...COMBATE.map(c => c[0]), ...KIK];
+const CMBK = [...COMBATE.map(c => c[0]), ...KIK, 'cm'];
 const todas = [...CMBK, ...MAGK, ...SOBRE.map(c => c[0]), ...SKS.map(h => h.id)];
 const dpGasto = () => gasto(todas) + s.vida * K().vidaMult;
 const dpLivre = () => total() - dpGasto();
@@ -117,7 +118,7 @@ const acuTotal = () => KIA.reduce((a, [k]) => a + acuBase(A(k)) + (s.pts['acu_' 
 const ventInato = (k: string) => s.vent.reduce((a, x) => a + (ef(x) === 'usoDeArmadura' && k === 'arm' ? 5 * x.c * s.nivel : ef(x) === 'sentidoDelCombate' && x.o === k ? 5 * s.nivel : ef(x) === 'naturalezaMagica' && k === 'zeon' ? 50 * x.c * s.nivel : ef(x) === 'aprendizajeMagicoGradual' && k === 'via' ? 5 * s.nivel : 0), 0);
 const inato = (k: string) => ((C().inato as Record<string, number>)[k] ?? 0) * s.nivel + ventInato(k);
 const riqueza = () => s.vent.reduce((a, x) => a + (ef(x) === 'fondosIniciales' ? ({ 1: 2000, 2: 5000, 3: 10000 } as Record<number, number>)[x.c] * 100 : 0), 0);
-const natTA = (k: number) => s.vent.reduce((a, x) => a + (ef(x) === 'armaduraNatural' ? [2, 2, 2, 2, 2, 2, 0][k] : ef(x) === 'armaduraMistica' ? [0, 0, 0, 0, 0, 0, 4][k] : 0), 0);
+const natTA = (k: number) => (k === 6 ? 2 * kiFx('energy2') : 0) + s.vent.reduce((a, x) => a + (ef(x) === 'armaduraNatural' ? [2, 2, 2, 2, 2, 2, 0][k] : ef(x) === 'armaduraMistica' ? [0, 0, 0, 0, 0, 0, 4][k] : 0), 0);
 const actFinal = () => actBase(A('pod')) + (s.pts.act || 0) + inato('act');
 const finalMag = (k: string, atr: string) => {
   const p = s.pts[k] || 0;
@@ -144,7 +145,7 @@ const EXC: Record<string, string[]> = { resistenciaFisicaExcepcional: ['RF', 'RE
 const HALF: Record<string, string> = { saludEnfermiza: 'RE', vulnerabilidadMagia: 'RM', debilidadFisica: 'RF', vulnerabilidadVenenos: 'RV' };
 const REGEN = [0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12];
 const resist = (r: string, a: string) => {
-  const v = 30 + 5 * (s.nivel - 1) + bonus(A(a)) + rRes(r) + fxRes(r) + s.vent.reduce((t, x) => t + (EXC[vById(x.id).ef]?.includes(r) ? 25 * x.c : 0), 0);
+  const v = 30 + 5 * (s.nivel - 1) + bonus(A(a)) + rRes(r) + fxRes(r) + 20 * kiFx('res20') + s.vent.reduce((t, x) => t + (EXC[vById(x.id).ef]?.includes(r) ? 25 * x.c : 0), 0);
   return s.vent.some(x => HALF[vById(x.id).ef] === r) ? Math.floor(v / 2) : v;
 };
 const regen = () => REGEN[A('con') - 1] + rReg() + s.vent.reduce((t, x) => t + (vById(x.id).ef === 'aumentaRegeneracion' ? vById(x.id).efv : 0), 0);
@@ -224,7 +225,12 @@ const donsFx = () => s.dons.filter(d => FX[d]);
 const syncDe = (godId: string) => s.elan[elanData.find(g => g.id === godId)?.nome ?? ''] || 0;
 const fxSkill = (h: { id: string; g: string }) => donsFx().reduce((a, d) => a + (FX[d].sk ?? []).reduce((b, x) => b + (x.id === h.id || (x.id === 'INT_ALL' && h.g === 'int') ? Math.floor(syncDe(FX[d].god) / x.div) : 0), 0), 0);
 const fxRes = (r: string) => donsFx().reduce((a, d) => a + (FX[d].res ?? []).reduce((b, x) => b + (x.r === r ? Math.floor(syncDe(FX[d].god) / x.div) : 0), 0), 0);
-const fxDano = () => donsFx().reduce((a, d) => a + (FX[d].dmg ? Math.floor(syncDe(FX[d].god) / FX[d].dmg!) : 0), 0);
+const kiById = (id: string) => kiabil.find(k => k.id === id)!;
+const kiFx = (fx: string) => s.kiHab.filter(id => kiById(id)?.fx === fx).length;
+const mkTotal = () => (s.pts.cm || 0) + inato('cm');
+const mkGasto = () => s.kiHab.reduce((a, id) => a + (kiById(id)?.mk ?? 0), 0);
+const mkLivre = () => mkTotal() - mkGasto();
+const fxDano = () => 10 * kiFx('dmg10') + donsFx().reduce((a, d) => a + (FX[d].dmg ? Math.floor(syncDe(FX[d].god) / FX[d].dmg!) : 0), 0);
 const fxAt = (k: string) => donsFx().reduce((a, d) => a + (FX[d].at?.[k] ?? 0) + (FX[d].opt && s.donOpt[d] === k ? FX[d].opt! : 0), 0);
 const fxInfo = (id: string, tem: boolean) => {
   const f = FX[id]; if (!f) return '';
@@ -238,6 +244,12 @@ const fxInfo = (id: string, tem: boolean) => {
   if (f.opt && !tem) p.push(`+${f.opt} to one attribute of your choice`);
   return `${p.length ? `<div class="text-xs text-emerald-400">On sheet: ${p.join(', ')}</div>` : ''}${f.note ? `<div class="text-xs text-amber-400">${f.note}</div>` : ''}${sel}`;
 };
+type KA = (typeof kiabil)[number];
+const kiMotivo = (k: KA) => { const f = k.req.find(r => !s.kiHab.includes(r)); if (f) return 'Requires: ' + kiById(f).nome; return mkLivre() < k.mk ? 'Not enough free MK' : ''; };
+const rmKi = (id: string) => { s.kiHab = s.kiHab.filter(x => x !== id); for (const k of kiabil) if (k.req.includes(id) && s.kiHab.includes(k.id)) rmKi(k.id); };
+const KIFX: Record<string, string> = { dmg10: 'Damage +10', turno10: 'Initiative +10', energy2: 'Energy protection +2', res20: 'All resistances +20' };
+const mkCard = () => card('Martial Knowledge (MK)', row('MK points bought', step('pt', 'cm', s.pts.cm || 0, 5), '1 DP per point, counts toward the combat limit') + `<div class="mt-3 grid grid-cols-3 gap-2">${box('Total MK', mkTotal())}${box('Spent', mkGasto())}${box('Free', mkLivre())}</div><p class="mt-2 text-xs text-slate-400">The class gives ${(C().inato as Record<string, number>).cm} MK per level (${(C().inato as Record<string, number>).cm * s.nivel} at level ${s.nivel}).</p>`, 'swords');
+const kiHabCard = () => { const q = busca.toLowerCase(); return card('Ki abilities', `<p class="mb-2 text-sm text-slate-400">Free MK: <b class="${mkLivre() < 0 ? 'text-red-400' : 'text-amber-300'}">${mkLivre()}</b> of ${mkTotal()}. Each ability costs MK and needs its prerequisite.</p><input data-q value="${esc(busca)}" placeholder="Search..." aria-label="Search Ki abilities" class="field mb-2 w-full">` + kiabil.map(k => { const tem = s.kiHab.includes(k.id), m = tem ? '' : kiMotivo(k); return `<div data-n="${k.nome.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !k.nome.toLowerCase().includes(q) ? 'hidden' : ''}"><div><div class="text-sm ${tem ? 'text-amber-300' : ''}">${k.nome}</div><div class="text-xs text-slate-400">${k.mk} MK${k.req.length ? ', requires ' + k.req.map(r => kiById(r).nome).join(', ') : ''}</div>${k.fx ? `<div class="text-xs text-emerald-400">On sheet: ${KIFX[k.fx]}</div>` : ''}</div><button data-act="kihab" data-k="${k.id}" class="btn h-8 px-3 ${tem ? 'bg-amber-500 text-slate-950' : 'text-amber-300'} disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>${tem ? 'Remove' : 'Acquire'}</button></div>`; }).join(''), 'flame'); };
 const skById = (id: string) => SKS.find(h => h.id === id)!;
 const SKN: Record<string, string> = Object.fromEntries(SKS.map(h => [h.id, h.nome]));
 const CATN: Record<string, string> = Object.fromEntries(SEC);
@@ -264,7 +276,7 @@ const naCard = (tp: 'na' | 'nv', titulo: string, ajuda: string) => {
 };
 const pcLivres = () => pcs(s.vent).g;
 const pv = () => 20 + 10 * A('con') + bonus(A('con')) + s.nivel * K().vidaNivel + s.vida * A('con') + s.vent.reduce((a, x) => a + (ef(x) === 'dificilDeMatar' ? 10 * x.c * s.nivel : 0), 0);
-const turnoVent = () => s.vent.reduce((a, x) => a + (ef(x) === 'reflejosRapidos' ? (x.c === 1 ? 25 : x.c === 2 ? 45 : 60) : ef(x) === 'reaccionLenta' ? 30 * x.c : 0), 0);
+const turnoVent = () => 10 * kiFx('turno10') + s.vent.reduce((a, x) => a + (ef(x) === 'reflejosRapidos' ? (x.c === 1 ? 25 : x.c === 2 ? 45 : 60) : ef(x) === 'reaccionLenta' ? 30 * x.c : 0), 0);
 const ini = () => 20 + bonus(A('agi')) + bonus(A('des')) + s.nivel * K().turnoNivel + turnoVent();
 
 const BT = 'btn h-7 w-7 px-0 text-amber-300 hover:bg-amber-500 hover:text-slate-950';
@@ -291,10 +303,11 @@ function folha(): string {
   const elanLista = elanData.map(g => ({ g, sync: s.elan[g.nome] || 0 })).filter(e => e.sync > 0);
   return card('Character', cab, 'user') +
     card('Attributes', gridAttrs(false), 'dumbbell') +
-    card('Vitals', `<div class="grid grid-cols-3 gap-2">${box('Life', pv())}${box('Initiative', ini())}${box('Regeneration', regen())}${box('Ki', kiTotal())}${box('Zeon', finalMag('zeon', ''))}${box('Free DP', dpLivre())}</div>`, 'flame') +
+    card('Vitals', `<div class="grid grid-cols-4 gap-2">${box('Life', pv())}${box('Initiative', ini())}${box('Regeneration', regen())}${box('Ki', kiTotal())}${box('Zeon', finalMag('zeon', ''))}${box('MK', mkTotal())}${box('Free MK', mkLivre())}${box('Free DP', dpLivre())}</div>`, 'flame') +
     card('Combat and resistances', `<div class="grid grid-cols-4 gap-2">${COMBATE.map(([k, n, a]) => box(n, final(k, a))).join('')}</div><div class="mt-2 grid grid-cols-5 gap-2">${REST.map(([r, n, a]) => box(n, resist(r, a))).join('')}</div>`, 'swords') +
     card('Secondary abilities', hab.length ? hab.map(h => row(h.nome, `<span class="tabular-nums text-amber-300">${skFinal(h)}</span>`)).join('') : vazio('No secondary abilities trained yet.'), 'graduation-cap') +
     card('Advantages and disadvantages', chips(s.vent.map(x => vById(x.id).nome + optLabel(x.o))), 'badge-plus') +
+    card('Ki abilities', chips(s.kiHab.map(id => kiById(id).nome)), 'flame') +
     card('Magic paths and Elan', chips([...s.vias.map(v => `${viaOf(v.id).nome} ${v.n}`), ...elanLista.map(e => `${e.g.nome} ${e.sync}${s.dons.some(d => e.g.dons.some(x => x.id === d)) ? ' · gifts' : ''}`)]), 'sparkles') +
     card('Invocations', s.invoc.length ? s.invoc.map(v => `<div class="border-b border-slate-800/60 py-1.5 last:border-0"><div class="font-medium">${esc(v.nome) || 'Unnamed invocation'}</div><div class="text-xs text-slate-500">${v.efeitos.map(e => `${esc(e.nome) || 'Effect'}${e.dif || e.custo ? ` (Diff ${esc(e.dif) || '-'} / Cost ${esc(e.custo) || '-'})` : ''}`).join(' · ') || 'No effects'}</div></div>`).join('') : vazio('No invocations yet.'), 'ghost') +
     card('Equipment', `${chips(mon.map(m => m.it.n + (m.x.t === 'r' && m.x.w ? ' (worn)' : '')))}<p class="mt-2 text-sm text-slate-400">Balance: ${fmt(saldo())}</p>`, 'backpack') +
@@ -307,10 +320,10 @@ function painel(): string {
   if (tab === 'cmb') {
     const g = gasto(CMBK);
     return card('Combat abilities', COMBATE.map(([k, n, a]) => row(n, step('pt', k, s.pts[k] || 0, 5) + `<div class="w-16 text-right tabular-nums text-amber-300">${final(k, a)}</div>`, `${K()[k]} DP per point, base ${ABR(a)}`)).join('') +
-      `<p class="mt-3 text-sm ${g > limCmb() ? 'text-red-400' : 'text-slate-400'}">Combat: ${g}/${limCmb()} DP (class limit, includes Ki)</p>`) +
+      `<p class="mt-3 text-sm ${g > limCmb() ? 'text-red-400' : 'text-slate-400'}">Combat: ${g}/${limCmb()} DP (class limit, includes Ki and MK)</p>`) +
       card('Life', row('Life multiples', step('vida', '', s.vida), `${K().vidaMult} DP each, adds CON per multiple`));
   }
-  if (tab === 'ki') return card('Ki', KIA.map(([k, n]) => row(n,
+  if (tab === 'ki') return mkCard() + kiHabCard() + card('Ki', KIA.map(([k, n]) => row(n,
       `<div class="flex items-center gap-4"><div class="text-center"><div class="text-[10px] text-slate-500">Ki</div>${step('pt', 'ki_' + k, kiBase(A(k)) + (s.pts['ki_' + k] || 0))}</div><div class="text-center"><div class="text-[10px] text-slate-500">Accumulation</div>${step('pt', 'acu_' + k, acuBase(A(k)) + (s.pts['acu_' + k] || 0))}</div></div>`,
       `base ${kiBase(A(k))} Ki and ${acuBase(A(k))} accum.; ${K().ki} DP per Ki, ${K().acum} DP per accum.`)).join('') +
       `<p class="mt-3 text-sm text-slate-400">Total: ${kiTotal()} Ki, ${acuTotal()} of accumulation. Counts toward the combat limit.</p>`);
@@ -437,7 +450,7 @@ function render() {
   </div>`;
 }
 
-const ESP: Record<string, string> = { 'Habilidad de Ataque': 'atk', 'Habilidad de Parada': 'par', 'Habilidad de Esquiva': 'esq', 'Llevar Armadura': 'arm', 'Proyección Mágica': 'mag', 'Proyección Psíquica': 'psi', Zeon: 'zeon', ACT: 'act', HB_REGENERACION_ZEONICA: 'reg', HB_NIVEL_DE_VIA: 'via', Convocar: 'conv', Dominar: 'dom', Atar: 'ata', Desconvocar: 'des' };
+const ESP: Record<string, string> = { HB_CM: 'cm', 'Habilidad de Ataque': 'atk', 'Habilidad de Parada': 'par', 'Habilidad de Esquiva': 'esq', 'Llevar Armadura': 'arm', 'Proyección Mágica': 'mag', 'Proyección Psíquica': 'psi', Zeon: 'zeon', ACT: 'act', HB_REGENERACION_ZEONICA: 'reg', HB_NIVEL_DE_VIA: 'via', Convocar: 'conv', Dominar: 'dom', Atar: 'ata', Desconvocar: 'des' };
 for (const [k, n] of [['Agilidad', 'agi'], ['Constitución', 'con'], ['Destreza', 'des'], ['Fuerza', 'for'], ['Poder', 'pod'], ['Voluntad', 'von']]) { ESP['Ki ' + k] = 'ki_' + n; ESP['Acumulación Ki ' + k] = 'acu_' + n; }
 const ATK: Record<string, string> = { AGI: 'agi', CON: 'con', DES: 'des', FUE: 'for', INT: 'int', PER: 'per', POD: 'pod', VOL: 'von' };
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -473,6 +486,7 @@ function importarAntigo(o: any): string[] {
   for (const b of o.bonificadoresNaturales ?? []) for (const f of ['fisico', 'mental', 'extra']) { const id = L.sk[b?.[f]]; if (id) n.nat[id] = (n.nat[id] || 0) + 1; }
   for (const b of o.bonos ?? []) if (b.origen === 'ORIGEN_HABILIDAD_NATURAL' && b.nivel && L.sk[b.item]) { while (n.natAb.length < b.nivel) n.natAb.push(['', '', '', '', '']); n.natAb[b.nivel - 1][b.indice] = L.sk[b.item]; }
   (o.bonoNovel ?? []).forEach((arr: string[] | null, lvl: number) => { if (!arr || lvl < 1) return; while (n.novel.length < lvl) n.novel.push(['', '', '', '', '']); arr.forEach((nm, i) => { if (L.sk[nm]) n.novel[lvl - 1][i] = L.sk[nm]; }); });
+  for (const x of o.habilidadesKi ?? []) { const nm = typeof x === 'string' ? x : x?.nombre; if (kiabil.some(k => k.id === nm)) n.kiHab.push(nm); else av.push(`Ki ability not recognized: ${nm}.`); }
   for (const e of o.elan ?? []) {
     const g = elanData.find(x => x.id === e.nombre);
     if (!g) { av.push(`Elan not recognized: ${e.nombre}.`); continue; }
@@ -506,7 +520,8 @@ app.addEventListener('click', e => {
   if (act === 'tab') { tab = k; busca = ''; menuOpen = false; }
   else if (act === 'lvl') s.nivel = clamp(s.nivel + n, 1, 30);
   else if (act === 'at') s.at[k] = clamp(s.at[k] + n, 1, 20);
-  else if (act === 'pt') s.pts[k] = Math.max(0, (s.pts[k] || 0) + n);
+  else if (act === 'pt') { if (k === 'cm' && n < 0 && mkTotal() + n < mkGasto()) return; s.pts[k] = Math.max(0, (s.pts[k] || 0) + n); }
+  else if (act === 'kihab') { if (s.kiHab.includes(k)) rmKi(k); else if (!kiMotivo(kiById(k))) s.kiHab.push(k); else return; }
   else if (act === 'vida') s.vida = Math.max(0, s.vida + n);
   else if (act === 'elan') s.elan[k] = clamp((s.elan[k] || 0) + n, elSpent(elanData.find(g => g.nome === k)!), 100);
   else if (act === 'edon') {
