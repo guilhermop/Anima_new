@@ -1,6 +1,6 @@
 # Anima Forge
 
-A character sheet builder for **Anima: Beyond Fantasy**, built with TypeScript and Tailwind CSS 4 (fonts: Inter and Cinzel via Fontsource; icons: Lucide). It runs entirely in the browser (no server, no PHP) and can be hosted for free on GitHub Pages.
+A character sheet builder for **Anima: Beyond Fantasy**, built with TypeScript and Tailwind CSS 4 (fonts: Inter and Cinzel via Fontsource; icons: Lucide).
 
 Anima Forge is a rewrite of the original [Anima Unico](https://github.com/wwhere/animaunico) generator. It keeps the game data from that project, adds a new interface with a light/dark theme, and can import characters saved by the old app.
 
