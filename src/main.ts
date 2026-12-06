@@ -42,6 +42,7 @@ import equip from './equip.json';
 import legado from './legacy.json';
 import elanfx from './elanfx.json';
 import kiabil from './kiabil.json';
+import meta from './metamagia.json';
 const SKS = habs as { id: string; nome: string; g: string; a: string }[];
 
 const ICONS: Record<string, string> = { menu: ic_menu, x: ic_x, ghost: ic_ghost, 'chevron-left': ic_chevron_left, 'chevron-right': ic_chevron_right, 'scroll-text': ic_scroll_text, 'dumbbell': ic_dumbbell, 'users': ic_users, 'swords': ic_swords, 'flame': ic_flame, 'sparkles': ic_sparkles, 'route': ic_route, 'brain': ic_brain, 'badge-plus': ic_badge_plus, 'backpack': ic_backpack, 'graduation-cap': ic_graduation_cap, 'moon-star': ic_moon_star, 'user': ic_user, 'sun': ic_sun, 'moon': ic_moon, 'printer': ic_printer, 'download': ic_download, 'upload': ic_upload, 'rotate-ccw': ic_rotate_ccw, 'coins': ic_coins, 'shield': ic_shield, 'scale': ic_scale, 'package-open': ic_package_open };
@@ -70,8 +71,8 @@ const TABS: [string, string][] = [['sheet', 'Sheet'], ['atr', 'Attributes'], ['r
 interface Efeito { nome: string; dif: string; custo: string; atk: string; def: string; acao: string; efeito: string; dur: string; desc: string }
 interface Invoc { nome: string; resumo: string; pacto: string; aparencia: string; difInicial: string; custoInicial: string; efeitos: Efeito[] }
 interface Vent { id: string; c: number; o?: string }
-interface State { nome: string; nivel: number; classe: string; at: Record<string, number>; pts: Record<string, number>; vida: number; elan: Record<string, number>; vent: Vent[]; nat: Record<string, number>; raca: string; sexo: string; dons: string[]; vias: { id: string; n: number }[]; livres: Record<string, string>; ouro: number[]; eq: { t: string; id: string; w?: boolean }[]; custom: { nome: string; tipo: string; bonus: number; desc: string }[]; invoc: Invoc[]; avatar: string; pcExtra: number; donOpt: Record<string, string>; natAb: string[][]; novel: string[][]; kiHab: string[] }
-const novo = (): State => ({ nome: '', nivel: 1, classe: 'guerrero', at: Object.fromEntries(ATTRS.map(([k]) => [k, 5])), pts: {}, vida: 0, elan: {}, vent: [], nat: {}, raca: 'RAZA_HUMANO', sexo: 'h', dons: [], vias: [], livres: {}, ouro: [0, 0, 0], eq: [], custom: [], invoc: [], avatar: '', pcExtra: 0, donOpt: {}, natAb: [], novel: [], kiHab: [] });
+interface State { nome: string; nivel: number; classe: string; at: Record<string, number>; pts: Record<string, number>; vida: number; elan: Record<string, number>; vent: Vent[]; nat: Record<string, number>; raca: string; sexo: string; dons: string[]; vias: { id: string; n: number }[]; livres: Record<string, string>; ouro: number[]; eq: { t: string; id: string; w?: boolean }[]; custom: { nome: string; tipo: string; bonus: number; desc: string }[]; invoc: Invoc[]; avatar: string; pcExtra: number; donOpt: Record<string, string>; natAb: string[][]; novel: string[][]; kiHab: string[]; esf: number[] }
+const novo = (): State => ({ nome: '', nivel: 1, classe: 'guerrero', at: Object.fromEntries(ATTRS.map(([k]) => [k, 5])), pts: {}, vida: 0, elan: {}, vent: [], nat: {}, raca: 'RAZA_HUMANO', sexo: 'h', dons: [], vias: [], livres: {}, ouro: [0, 0, 0], eq: [], custom: [], invoc: [], avatar: '', pcExtra: 0, donOpt: {}, natAb: [], novel: [], kiHab: [], esf: [] });
 const KEY = 'anima-forge';
 let s: State = { ...novo(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
 let tab = 'sheet', lastTab = '', menuOpen = false, vsub = 'v', busca = '', esub = 'a';
@@ -124,7 +125,7 @@ const finalMag = (k: string, atr: string) => {
   const p = s.pts[k] || 0;
   if (k === 'zeon') return zeonBase(A('pod')) + p + inato('zeon');
   if (k === 'act') return actFinal();
-  if (k === 'reg') return actBase(A('pod')) + p + inato('reg') + actFinal();
+  if (k === 'reg') return actBase(A('pod')) + p + inato('reg') + actFinal() + 10 * s.esf.filter(q => nodo(q).s === 'ESFERA_REGENERACION_ZEONICA_AVANZADA').length;
   if (k === 'via') return p + inato('via');
   return p + bonus(A(atr)) + inato(k);
 };
@@ -169,7 +170,10 @@ const rmDon = (id: string) => {
   delete s.donOpt[id];
   for (const g of elanData) for (const d of g.dons) if (d.req.includes(id) && s.dons.includes(d.id)) rmDon(d.id);
 };
-const NMAX = 80;
+const nodo = (p: number) => meta.nodes.find(n => n.p === p)!;
+const temEsf = (id: string) => s.esf.some(p => nodo(p).s === id);
+const metaGasto = () => s.esf.reduce((a, p) => a + nodo(p).c, 0);
+const nmax = () => (temEsf('ESFERA_ALTA_MAGIA') ? 90 : 80);
 const temDon = () => s.vent.some(x => ['don', 'donIncompleto'].includes(ef(x)));
 const viaPool = () => (temDon() ? finalMag('via', '') : 0);
 const viaOf = (id: string) => magia.vias.find(v => v.id === id)!;
@@ -179,7 +183,7 @@ const viaCoste = (i: number) => {
   for (let j = 0; j < i; j++) { const o = viaOf(s.vias[j].id).opp; if (o === v.id || o === 'TODAS_VIAS') return 2; }
   return v.nome === 'Necromancy' && i > 0 ? 2 : 1;
 };
-const viaGasto = () => s.vias.reduce((a, v, i) => a + v.n * viaCoste(i), 0);
+const viaGasto = () => s.vias.reduce((a, v, i) => a + v.n * viaCoste(i), 0) + metaGasto();
 const limpaLivres = (id: string) => { const n = s.vias.find(v => v.id === id)?.n ?? 0; for (const k of Object.keys(s.livres)) { const [vid, slot] = k.split(':'); if (vid === id && Number(slot) > n) delete s.livres[k]; } };
 type Item = { id: string; n: string; p: number[]; w: number; d: string; [k: string]: any };
 const catalogo = (t: string) => (t === 'a' ? equip.armas : t === 'r' ? equip.armaduras : equip.equipos) as unknown as Item[];
@@ -250,6 +254,20 @@ const rmKi = (id: string) => { s.kiHab = s.kiHab.filter(x => x !== id); for (con
 const KIFX: Record<string, string> = { dmg10: 'Damage +10', turno10: 'Initiative +10', energy2: 'Energy protection +2', res20: 'All resistances +20' };
 const mkCard = () => card('Martial Knowledge (MK)', row('MK points bought', step('pt', 'cm', s.pts.cm || 0, 5), '1 DP per point, counts toward the combat limit') + `<div class="mt-3 grid grid-cols-3 gap-2">${box('Total MK', mkTotal())}${box('Spent', mkGasto())}${box('Free', mkLivre())}</div><p class="mt-2 text-xs text-slate-400">The class gives ${(C().inato as Record<string, number>).cm} MK per level (${(C().inato as Record<string, number>).cm * s.nivel} at level ${s.nivel}).</p>`, 'swords');
 const kiHabCard = () => { const q = busca.toLowerCase(); return card('Ki abilities', `<p class="mb-2 text-sm text-slate-400">Free MK: <b class="${mkLivre() < 0 ? 'text-red-400' : 'text-amber-300'}">${mkLivre()}</b> of ${mkTotal()}. Each ability costs MK and needs its prerequisite.</p><input data-q value="${esc(busca)}" placeholder="Search..." aria-label="Search Ki abilities" class="field mb-2 w-full">` + kiabil.map(k => { const tem = s.kiHab.includes(k.id), m = tem ? '' : kiMotivo(k); return `<div data-n="${k.nome.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !k.nome.toLowerCase().includes(q) ? 'hidden' : ''}"><div><div class="text-sm ${tem ? 'text-amber-300' : ''}">${k.nome}</div><div class="text-xs text-slate-400">${k.mk} MK${k.req.length ? ', requires ' + k.req.map(r => kiById(r).nome).join(', ') : ''}</div>${k.fx ? `<div class="text-xs text-emerald-400">On sheet: ${KIFX[k.fx]}</div>` : ''}</div><button data-act="kihab" data-k="${k.id}" class="btn h-8 px-3 ${tem ? 'bg-amber-500 text-slate-950' : 'text-amber-300'} disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>${tem ? 'Remove' : 'Acquire'}</button></div>`; }).join(''), 'flame'); };
+const ARCH: Record<string, string> = { BELLUM_DOMINI_ARCHANUM: 'Bellum Domini', POTESTAS_ARCHANUM: 'Potestas', ESOTEROS_ARCHANUM: 'Esoteros', COGNOS_ARCHANUM: 'Cognos' };
+const esfDe = (id: string) => meta.sph.find(x => x.id === id)!;
+const esfMotivo = (n: (typeof meta.nodes)[number]) => {
+  if (s.nivel < n.min) return `Requires character level ${n.min}`;
+  if (viaPool() - viaGasto() < n.c) return 'Not enough free magic levels';
+  if (s.esf.some(p => nodo(p).con.includes(n.p))) return '';
+  const tipos = new Set(s.esf.map(p => nodo(p).s)).size;
+  if ((tipos === 0 || (tipos === 1 && s.vent.some(x => ef(x) === 'versatibilidadMetamagica'))) && n.min === 0) return '';
+  return 'Not connected to an acquired arcana';
+};
+const metaCard = () => card('Metamagic spheres (Arcana Sephirah)', `<p class="mb-2 text-sm text-slate-400">${temDon() ? `Free magic levels: <b class="${viaPool() - viaGasto() < 0 ? 'text-red-400' : 'text-amber-300'}">${viaPool() - viaGasto()}</b> of ${viaPool()}. Spheres share this pool with your path levels. Start from an arcana of minimum level 0, then follow the connections (a second sphere type as a starting point needs Metamagic Versatility).` : 'You need "The Gift" and Magic Level points to buy spheres.'}</p>` + Object.entries(ARCH).map(([a, nome]) => {
+  const ns = meta.nodes.filter(n => esfDe(n.s).arch === a), key = `meta:${a}`, tem = ns.filter(n => s.esf.includes(n.p)).length;
+  return `<details data-g="${key}" class="mb-2 rounded-lg bg-slate-950/40 px-3" ${open.has(key) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${nome}</span><span class="text-xs text-slate-400">${tem}/${ns.length} acquired</span></summary>${ns.map(n => { const es = esfDe(n.s), own = s.esf.includes(n.p), m = own ? '' : esfMotivo(n);
+    return `<div class="flex items-center justify-between gap-3 border-t border-slate-800 py-2"><div><div class="text-sm ${own ? 'text-amber-300' : ''}">#${n.p} ${es.nome}</div><div class="text-xs text-slate-400">cost ${n.c}, min. level ${n.min}${n.con.length ? ', connects to ' + n.con.map(c => '#' + c).join(', ') : ''}</div>${es.fx ? `<div class="text-xs text-emerald-400">On sheet: ${es.fx === 'high' ? 'Maximum path level 90' : 'Zeon regeneration +10 per acquired node'}</div>` : ''}</div><button data-act="esf" data-k="${n.p}" class="btn h-8 px-3 ${own ? 'bg-amber-500 text-slate-950' : 'text-amber-300'} disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>${own ? 'Remove' : 'Acquire'}</button></div>`; }).join('')}</details>`; }).join(''), 'sparkles');
 const skById = (id: string) => SKS.find(h => h.id === id)!;
 const SKN: Record<string, string> = Object.fromEntries(SKS.map(h => [h.id, h.nome]));
 const CATN: Record<string, string> = Object.fromEntries(SEC);
@@ -308,6 +326,7 @@ function folha(): string {
     card('Secondary abilities', hab.length ? hab.map(h => row(h.nome, `<span class="tabular-nums text-amber-300">${skFinal(h)}</span>`)).join('') : vazio('No secondary abilities trained yet.'), 'graduation-cap') +
     card('Advantages and disadvantages', chips(s.vent.map(x => vById(x.id).nome + optLabel(x.o))), 'badge-plus') +
     card('Ki abilities', chips(s.kiHab.map(id => kiById(id).nome)), 'flame') +
+    card('Metamagic spheres', chips([...new Set(s.esf.map(p => nodo(p).s))].map(id => `${esfDe(id).nome}${s.esf.filter(p => nodo(p).s === id).length > 1 ? ' x' + s.esf.filter(p => nodo(p).s === id).length : ''}`)), 'sparkles') +
     card('Magic paths and Elan', chips([...s.vias.map(v => `${viaOf(v.id).nome} ${v.n}`), ...elanLista.map(e => `${e.g.nome} ${e.sync}${s.dons.some(d => e.g.dons.some(x => x.id === d)) ? ' · gifts' : ''}`)]), 'sparkles') +
     card('Invocations', s.invoc.length ? s.invoc.map(v => `<div class="border-b border-slate-800/60 py-1.5 last:border-0"><div class="font-medium">${esc(v.nome) || 'Unnamed invocation'}</div><div class="text-xs text-slate-500">${v.efeitos.map(e => `${esc(e.nome) || 'Effect'}${e.dif || e.custo ? ` (Diff ${esc(e.dif) || '-'} / Cost ${esc(e.custo) || '-'})` : ''}`).join(' · ') || 'No effects'}</div></div>`).join('') : vazio('No invocations yet.'), 'ghost') +
     card('Equipment', `${chips(mon.map(m => m.it.n + (m.x.t === 'r' && m.x.w ? ' (worn)' : '')))}<p class="mt-2 text-sm text-slate-400">Balance: ${fmt(saldo())}</p>`, 'backpack') +
@@ -350,8 +369,8 @@ function painel(): string {
       const feit = v.c.map(c => `<div class="flex justify-between py-0.5 text-sm ${c.l <= x.n ? 'text-amber-200' : 'text-slate-600'}"><span>${c.n}</span><span class="tabular-nums">${c.l}</span></div>`).join('');
       return `<details data-g="${key}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(key) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${v.nome}</span><span class="tabular-nums text-xs text-slate-400">level ${x.n}, cost ${viaCoste(i)} per level</span></summary><div class="flex flex-wrap items-center gap-2 pb-2">${BTN('via', v.id, -10, '−10')}${BTN('via', v.id, -2, '−2')}${BTN('via', v.id, 2, '+2')}${BTN('via', v.id, 10, '+10')}<span class="flex-1"></span>${BTN('viadel', String(i), 0, 'Remove path')}</div>${slots}<div class="mt-2 border-t border-slate-800 pt-2">${feit}</div></details>`;
     }).join('<div class="h-2"></div>');
-    return card('Magic paths', temDon() ? `<p class="text-sm ${livre < 0 ? 'text-red-400' : 'text-slate-400'}">Path levels: ${gasto}/${pool} (free ${livre}). Maximum of ${NMAX} per path. A path opposite to one you already chose costs double, and so does Necromancy unless it is the first.</p>` : '<p class="text-sm text-amber-300">To use paths you need the "The Gift" advantage (Advantages tab) and points in Magic Level (Magic tab).</p>') +
-      (disp.length && temDon() ? `<div class="flex gap-2"><select data-vsel class="rounded bg-slate-900 px-2 py-2 ring-1 ring-slate-700">${disp.map(v => `<option value="${v.id}">${v.nome} (opposite: ${v.oppn})</option>`).join('')}</select><button data-act="viaadd" class="rounded bg-amber-500 px-4 py-2 text-slate-950">Add path</button></div>` : '') + `<div class="space-y-1">${lista}</div>`;
+    return card('Magic paths', temDon() ? `<p class="text-sm ${livre < 0 ? 'text-red-400' : 'text-slate-400'}">Path levels: ${gasto}/${pool} (free ${livre}). Maximum of ${nmax()} per path. A path opposite to one you already chose costs double, and so does Necromancy unless it is the first.</p>` : '<p class="text-sm text-amber-300">To use paths you need the "The Gift" advantage (Advantages tab) and points in Magic Level (Magic tab).</p>') +
+      (disp.length && temDon() ? `<div class="flex gap-2"><select data-vsel class="rounded bg-slate-900 px-2 py-2 ring-1 ring-slate-700">${disp.map(v => `<option value="${v.id}">${v.nome} (opposite: ${v.oppn})</option>`).join('')}</select><button data-act="viaadd" class="rounded bg-amber-500 px-4 py-2 text-slate-950">Add path</button></div>` : '') + `<div class="space-y-1">${lista}</div>` + metaCard();
   }
   if (tab === 'eq') {
     const q = busca.toLowerCase(), mon = s.eq.map((x, i) => ({ x, i, it: itemDe(x) }));
@@ -486,6 +505,7 @@ function importarAntigo(o: any): string[] {
   for (const b of o.bonificadoresNaturales ?? []) for (const f of ['fisico', 'mental', 'extra']) { const id = L.sk[b?.[f]]; if (id) n.nat[id] = (n.nat[id] || 0) + 1; }
   for (const b of o.bonos ?? []) if (b.origen === 'ORIGEN_HABILIDAD_NATURAL' && b.nivel && L.sk[b.item]) { while (n.natAb.length < b.nivel) n.natAb.push(['', '', '', '', '']); n.natAb[b.nivel - 1][b.indice] = L.sk[b.item]; }
   (o.bonoNovel ?? []).forEach((arr: string[] | null, lvl: number) => { if (!arr || lvl < 1) return; while (n.novel.length < lvl) n.novel.push(['', '', '', '', '']); arr.forEach((nm, i) => { if (L.sk[nm]) n.novel[lvl - 1][i] = L.sk[nm]; }); });
+  for (const x of o.esferasMetamagicas ?? []) for (const q of x?.arcanaSephirah ?? []) { if (meta.nodes.some(nn => nn.p === q)) { if (!n.esf.includes(q)) n.esf.push(q); } else av.push(`Arcana Sephirah position not recognized: ${q}.`); }
   for (const x of o.habilidadesKi ?? []) { const nm = typeof x === 'string' ? x : x?.nombre; if (kiabil.some(k => k.id === nm)) n.kiHab.push(nm); else av.push(`Ki ability not recognized: ${nm}.`); }
   for (const e of o.elan ?? []) {
     const g = elanData.find(x => x.id === e.nombre);
@@ -521,6 +541,7 @@ app.addEventListener('click', e => {
   else if (act === 'lvl') s.nivel = clamp(s.nivel + n, 1, 30);
   else if (act === 'at') s.at[k] = clamp(s.at[k] + n, 1, 20);
   else if (act === 'pt') { if (k === 'cm' && n < 0 && mkTotal() + n < mkGasto()) return; s.pts[k] = Math.max(0, (s.pts[k] || 0) + n); }
+  else if (act === 'esf') { const q = Number(k); if (s.esf.includes(q)) s.esf = s.esf.filter(x => x !== q); else if (!esfMotivo(nodo(q))) s.esf.push(q); else return; }
   else if (act === 'kihab') { if (s.kiHab.includes(k)) rmKi(k); else if (!kiMotivo(kiById(k))) s.kiHab.push(k); else return; }
   else if (act === 'vida') s.vida = Math.max(0, s.vida + n);
   else if (act === 'elan') s.elan[k] = clamp((s.elan[k] || 0) + n, elSpent(elanData.find(g => g.nome === k)!), 100);
@@ -543,7 +564,7 @@ app.addEventListener('click', e => {
   else if (act === 'viadel') { const v = s.vias.splice(Number(k), 1)[0]; if (v) { s.vias.push(v); s.vias.pop(); for (const key of Object.keys(s.livres)) if (key.startsWith(v.id + ':')) delete s.livres[key]; } }
   else if (act === 'via') {
     const i = s.vias.findIndex(v => v.id === k), nv = s.vias[i].n + n;
-    if (nv < 0 || nv > NMAX || (n > 0 && viaGasto() + n * viaCoste(i) > viaPool())) return;
+    if (nv < 0 || nv > nmax() || (n > 0 && viaGasto() + n * viaCoste(i) > viaPool())) return;
     s.vias[i].n = nv; limpaLivres(k);
   }
   else if (act === 'esub') esub = k;
