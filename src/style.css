@@ -77,6 +77,15 @@ html.light {
   .nav-item[aria-current="page"] { @apply border-amber-400 bg-wine-700/70 font-medium text-amber-200; }
 }
 
+/* Árvore Arcana Sephirah */
+.sx { outline: none; }
+.sx-dot { transition: transform 0.15s ease; transform-box: fill-box; transform-origin: center; }
+.sx:hover .sx-dot, .sx:focus-visible .sx-dot { transform: scale(1.4); }
+.sx:focus-visible .sx-dot { stroke-width: 3; stroke: var(--color-slate-200); }
+.sx text { paint-order: stroke; stroke: var(--color-slate-950); stroke-width: 2.5px; stroke-linejoin: round; }
+.sx[aria-disabled="true"] text { font-size: 7px; }
+.sx:hover text, .sx:focus-visible text { opacity: 1 !important; }
+
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade 0.22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition-duration: 0.01ms !important; } }
