@@ -71,6 +71,12 @@ html.light {
   .card-title { @apply mb-3 flex items-center gap-2 border-b border-wine-500/60 pb-2 font-serif text-sm font-semibold uppercase tracking-wider text-amber-300; }
   .field { @apply rounded-lg bg-slate-950 px-3 py-1.5 text-sm text-slate-200 outline-none ring-1 ring-slate-700 transition placeholder:text-slate-500 focus:ring-2 focus:ring-amber-400; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-800 px-3 text-sm text-slate-200 outline-none transition hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-amber-400; }
+  .val { @apply min-w-12 rounded-lg bg-slate-950 px-2.5 py-1 text-center text-base font-semibold tabular-nums text-amber-300 ring-1 ring-slate-700; }
+  .pill { @apply inline-flex items-center rounded-full bg-wine-700/60 px-2.5 py-0.5 text-xs font-medium text-amber-200 ring-1 ring-wine-500/40; }
+  .pill-neg { @apply text-red-400 ring-red-400/40; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400; }
+  textarea.field { @apply resize-y; }
+  select.field { appearance: none; padding-right: 2rem; background-repeat: no-repeat; background-position: right 0.6rem center; background-size: 1rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
   .stat { @apply rounded-lg bg-slate-900 px-2 py-1.5 text-center ring-1 ring-slate-700/70; }
   .stat-label { @apply text-[10px] font-medium uppercase tracking-widest text-slate-400; }
   .nav-item { @apply flex w-full items-center gap-3 rounded-lg border-l-2 border-transparent px-3 py-2 text-left text-sm text-slate-300 outline-none transition hover:bg-slate-800 hover:text-slate-200 focus-visible:ring-2 focus-visible:ring-amber-400; }
@@ -90,4 +96,5 @@ html.light {
 .fade-in { animation: fade 0.22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition-duration: 0.01ms !important; } }
 @media print { body { background: #fff !important; } section { box-shadow: none !important; } }
+html.light select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a6253' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 html.light body { background-image: radial-gradient(ellipse at top, rgba(127, 44, 61, 0.07), transparent 55%); }
