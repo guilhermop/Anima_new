@@ -278,7 +278,7 @@ const metaTree = () => {
   return `<div class="overflow-x-auto rounded-xl bg-slate-950 p-2 ring-1 ring-slate-700/70"><svg viewBox="40 5 820 590" class="mx-auto h-auto w-full min-w-[860px]" role="group" aria-label="Arcana Sephirah tree">${links.join('')}${nodes.join('')}</svg></div>`;
 };
 const metaLegend = `<div class="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400"><span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-amber-400"></i>Acquired</span><span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-emerald-400"></i>Available</span><span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full bg-slate-800 ring-2 ring-wine-400"></i>Blocked</span><span class="text-rose-300">Bellum Domini</span><span class="text-sky-300">Cognos</span><span class="text-emerald-300">Esoteros</span><span class="text-violet-300">Potestas</span></div>`;
-const metaCard = () => card('Metamagic spheres (Arcana Sephirah)', `<p class="mb-2 text-sm text-slate-400">${temDon() ? `Free magic levels: <b class="${viaPool() - viaGasto() < 0 ? 'text-red-400' : 'text-amber-300'}">${viaPool() - viaGasto()}</b> of ${viaPool()}. Spheres share this pool with your path levels. Start from an arcana of minimum level 0, then follow the connections (a second sphere type as a starting point needs Metamagic Versatility).` : 'You need "The Gift" and Magic Level points to buy spheres.'}</p>` + metaLegend + metaTree() + `<details data-g="meta:list" class="mt-3 rounded-lg bg-slate-950/40 px-3" ${open.has('meta:list') ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">List view</summary>` + Object.entries(ARCH).map(([a, nome]) => {
+const metaCard = () => card('Metamagic spheres (Arcana Sephirah)', `<p class="mb-2 text-sm text-slate-400">${temDon() ? `Free magic levels: <b class="${viaPool() - viaGasto() < 0 ? 'text-red-400' : 'text-amber-300'}">${viaPool() - viaGasto()}</b> of ${viaPool()}. Spheres share this pool with your path levels. Start from an arcana of minimum level 0, then follow the connections (a second sphere type as a starting point needs Metamagic Versatility).` : 'You need "The Gift" and Magic Level points to buy spheres.'}</p>` + metaLegend + '<p class="mb-1 text-xs text-slate-400 sm:hidden">Scroll sideways to see the whole tree.</p>' + metaTree() + `<details data-g="meta:list" class="mt-3 rounded-lg bg-slate-950/40 px-3" ${open.has('meta:list') ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">List view</summary>` + Object.entries(ARCH).map(([a, nome]) => {
   const ns = meta.nodes.filter(n => esfDe(n.s).arch === a), key = `meta:${a}`, tem = ns.filter(n => s.esf.includes(n.p)).length;
   return `<details data-g="${key}" class="mb-2 rounded-lg bg-slate-950/40 px-3" ${open.has(key) ? 'open' : ''}><summary class="flex cursor-pointer items-center justify-between py-2"><span class="text-amber-300">${nome}</span><span class="text-xs text-slate-400">${tem}/${ns.length} acquired</span></summary>${ns.map(n => { const es = esfDe(n.s), own = s.esf.includes(n.p), m = own ? '' : esfMotivo(n);
     return `<div class="flex items-center justify-between gap-3 border-t border-slate-800 py-2"><div><div class="text-sm ${own ? 'text-amber-300' : ''}">#${n.p} ${es.nome}</div><div class="text-xs text-slate-400">cost ${n.c}, min. level ${n.min}${n.con.length ? ', connects to ' + n.con.map(c => '#' + c).join(', ') : ''}</div>${es.fx ? `<div class="text-xs text-emerald-400">On sheet: ${es.fx === 'high' ? 'Maximum path level 90' : 'Zeon regeneration +10 per acquired node'}</div>` : ''}</div><button data-act="esf" data-k="${n.p}" class="btn h-8 px-3 ${own ? 'bg-amber-500 text-slate-950' : 'text-amber-300'} disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>${own ? 'Remove' : 'Acquire'}</button></div>`; }).join('')}</details>`; }).join('') + '</details>', 'sparkles');
@@ -318,10 +318,34 @@ const row = (label: string, right: string, hint = '') =>
   `<div class="-mx-2 flex items-center justify-between gap-3 rounded-lg border-b border-slate-800/60 px-2 py-2 transition-colors last:border-0 hover:bg-slate-800/30"><div class="min-w-0"><div class="truncate sm:whitespace-normal">${label}</div>${hint ? `<div class="text-xs text-slate-400">${hint}</div>` : ''}</div><div class="flex shrink-0 items-center gap-3">${right}</div></div>`;
 const card = (t: string, body: string, icon = '') => `<section class="card"><h2 class="card-title">${icon ? ico(icon, 'h-4 w-4 shrink-0') : ''}${t}</h2>${body}</section>`;
 
+const TIP_ATTR: Record<string, string> = {
+  agi: 'Adds to Dodge, Initiative and Ki (Agility).',
+  con: 'Adds to Life and Regeneration, to the Physical, Disease and Poison resistances, and to Ki (Constitution).',
+  des: 'Adds to Attack, Block, Initiative, Magic Projection and Ki (Dexterity).',
+  for: 'Adds to Wear Armor, to weapon damage and to Ki (Strength).',
+  int: 'Adds to the intellectual secondary abilities that use Intelligence.',
+  per: 'Adds to the secondary abilities that use Perception (Notice, Search and others).',
+  pod: 'Sets the base Zeon and ACT, adds to the Magic resistance, to Summon and Bind, and to Ki (Power).',
+  von: 'Adds to the Psychic resistance, to Dominate and Banish, and to Ki (Willpower).',
+};
+const TIP_HUD: Record<string, string> = {
+  'Free DP': 'Development points left to spend. The total is 600 at level 1, plus 100 per level.',
+  CP: 'Creation points left for advantages. Disadvantages give points back (up to 3 of them).',
+  Life: 'Life points: 20 + 10 x Constitution, plus the Constitution bonus, class life per level and bought multiples.',
+  Initiative: 'Base 20, plus Agility and Dexterity bonuses, class initiative per level and advantage modifiers.',
+  Ki: 'Total Ki points from the six Ki attributes (base plus bought points).',
+  Zeon: 'Total Zeon: base from Power, plus points bought, class bonus per level and advantages.',
+  'Total DP': 'All the development points the character has at this level.',
+};
+const tipEq = (tp: string, i: Item) => tp === 'a'
+  ? `Damage ${i.dm}, speed ${i.v >= 0 ? '+' : ''}${i.v}. Fortitude ${i.en}, breaking ${i.ro}. Strength ${i.fu}${i.f2 ? '/' + i.f2 : ''}, presence ${i.pr}. Critical ${i.k.filter(Boolean).join('/')}.${i.e.length ? ' ' + i.e.join(', ') + '.' : ''} ${i.d}. ${i.w} kg, ${fmt(cobre(i.p))}.`
+  : tp === 'r'
+  ? `Protection (Cut/Impact/Thrust/Heat/Electricity/Cold/Energy): ${i.ta.join('/')}. Requires Wear Armor ${i.rq}, natural penalty ${i.pn}, movement restriction ${i.rm}. Fortitude ${i.en}, presence ${i.pr}. ${i.l}, ${i.cl}. ${i.d}. ${i.w} kg, ${fmt(cobre(i.p))}.`
+  : `${i.d}. ${i.w} kg, ${fmt(cobre(i.p))}.`;
 const box = (l: string, v: string | number, cor = 'text-amber-300') => `<div class="stat py-2"><div class="stat-label">${l}</div><div class="text-lg font-semibold tabular-nums ${cor}">${v}</div></div>`;
 const attrCard = (k: string, n: string, edit: boolean) => {
   const v = A(k), b = bonus(v), mod = v !== s.at[k];
-  return `<div class="rounded-xl border border-slate-700/70 bg-slate-950/40 p-3 text-center transition hover:border-amber-400/50"><div class="stat-label">${n}</div><div class="my-1 font-serif text-4xl font-bold leading-none text-amber-300">${v}</div><span class="pill ${b < 0 ? 'pill-neg' : ''}">${b >= 0 ? '+' : ''}${b}</span>${mod ? `<div class="mt-1 text-[11px] text-slate-400" title="Base value, before race, advantages and gifts">base ${s.at[k]}</div>` : ''}${edit ? `<div class="mt-2 flex justify-center gap-2">${[['−', -1], ['+', 1]].map(([l, d]) => `<button data-act="at" data-k="${k}" data-d="${d}" class="${BT}" aria-label="${l === '+' ? 'Increase' : 'Decrease'} ${n}">${l}</button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="rounded-xl border border-slate-700/70 bg-slate-950/40 p-3 text-center transition hover:border-amber-400/50"><div class="stat-label cursor-help" data-tip="${TIP_ATTR[k] ?? ''}" tabindex="0">${n}</div><div class="my-1 font-serif text-4xl font-bold leading-none text-amber-300">${v}</div><span class="pill ${b < 0 ? 'pill-neg' : ''}">${b >= 0 ? '+' : ''}${b}</span>${mod ? `<div class="mt-1 text-[11px] text-slate-400" title="Base value, before race, advantages and gifts">base ${s.at[k]}</div>` : ''}${edit ? `<div class="mt-2 flex justify-center gap-2">${[['−', -1], ['+', 1]].map(([l, d]) => `<button data-act="at" data-k="${k}" data-d="${d}" class="${BT}" aria-label="${l === '+' ? 'Increase' : 'Decrease'} ${n}">${l}</button>`).join('')}</div>` : ''}</div>`;
 };
 const gridAttrs = (edit: boolean) => `<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">${ATTRS.map(([k, n]) => attrCard(k, n, edit)).join('')}</div>`;
 const vazio = (txt: string) => `<p class="text-sm text-slate-500">${txt}</p>`;
@@ -390,13 +414,13 @@ function painel(): string {
     const q = busca.toLowerCase(), mon = s.eq.map((x, i) => ({ x, i, it: itemDe(x) }));
     const vest = mon.filter(m => m.x.t === 'r' && m.x.w).map(m => m.it), ta = TIPOS.map((_, k) => vest.reduce((a, v) => a + (v.ta[k] || 0), 0) + natTA(k));
     const armaEf = final('arm', 'for');
-    const dono = mon.map(({ x, i, it }) => row(`${it.n}${x.t === 'r' && x.w ? ' <span class="rounded bg-emerald-900/60 px-1.5 text-[10px] text-emerald-300">worn</span>' : ''}`,
+    const dono = mon.map(({ x, i, it }) => row(`<span data-tip="${esc(tipEq(x.t, it))}" tabindex="0">${it.n}</span>${x.t === 'r' && x.w ? ' <span class="rounded bg-emerald-900/60 px-1.5 text-[10px] text-emerald-300">worn</span>' : ''}`,
       `<div class="flex items-center gap-2">${x.t === 'r' ? `<button data-act="ewear" data-k="${i}" class="rounded bg-slate-800 px-2 py-1 text-xs text-amber-300">${x.w ? 'Take off' : 'Wear'}</button>` : ''}<button data-act="edel" data-k="${i}" class="${BT}">×</button></div>`,
       `${infoEq(x.t, it)}${x.t === 'r' && armaEf < it.rq ? ' <span class="text-red-400">(your Wear Armor skill is too low)</span>' : ''}`)).join('');
     const sub: [string, string][] = [['a', 'Weapons'], ['r', 'Armors'], ['e', 'Items'], ['c', 'Magic items']];
     const cat = catalogo(esub), gname = (i: Item) => (esub === 'a' ? i.c[0] : esub === 'r' ? i.cl : GRUPOS_EQ[i.g] ?? i.g) as string;
     const grupos = [...new Set(cat.map(gname))].sort();
-    const lista = grupos.map(g => `<details data-g="eq:${esub}:${g}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(`eq:${esub}:${g}`) || q ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">${g}</summary>${cat.filter(i => gname(i) === g).map(i => `<div data-n="${i.n.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !i.n.toLowerCase().includes(q) ? 'hidden' : ''}"><div><div class="text-sm">${i.n}</div><div class="text-xs text-slate-500">${fmt(cobre(i.p))}, ${i.w} kg${infoEq(esub, i) ? ', ' + infoEq(esub, i) : ''}</div></div><button data-act="eadd" data-k="${esub}:${i.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950">Buy</button></div>`).join('')}</details>`).join('');
+    const lista = grupos.map(g => `<details data-g="eq:${esub}:${g}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(`eq:${esub}:${g}`) || q ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">${g}</summary>${cat.filter(i => gname(i) === g).map(i => `<div data-n="${i.n.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !i.n.toLowerCase().includes(q) ? 'hidden' : ''}"><div><div class="text-sm" data-tip="${esc(tipEq(esub, i))}" tabindex="0">${i.n}</div><div class="text-xs text-slate-500">${fmt(cobre(i.p))}, ${i.w} kg${infoEq(esub, i) ? ', ' + infoEq(esub, i) : ''}</div></div><button data-act="eadd" data-k="${esub}:${i.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950">Buy</button></div>`).join('')}</details>`).join('');
     const kg = mon.reduce((a, m) => a + m.it.w, 0);
     return card('Money', `<div class="flex flex-wrap items-center gap-3 text-sm">${['gold', 'silver', 'copper'].map((n, k) => `<label class="flex items-center gap-1">${n}<input type="number" min="0" data-f="ouro" data-k="${k}" value="${s.ouro[k]}" class="field w-20 text-right"></label>`).join('')}<span class="${saldo() < 0 ? 'text-red-400' : 'text-amber-300'}">Balance: <b class="tabular-nums">${fmt(saldo())}</b></span><span class="text-slate-500">1 gold = 10 silver = 100 copper</span>${riqueza() ? `<span class="text-emerald-400">+${fmt(riqueza())} from Starting Wealth</span>` : ''}</div>`) +
       card('Your items', (dono || vazio('Nothing bought yet.')) + (mon.length || TIPOS.some((_, k) => natTA(k)) ? `<p class="mt-2 text-sm text-slate-400">Total weight: ${Math.round(kg * 10) / 10} kg${vest.length || TIPOS.some((_, k) => natTA(k)) ? `. Worn protection: ${TIPOS.map((n, k) => `${n} ${ta[k]}`).join(', ')}. Natural penalty ${vest.reduce((a, v) => a + v.pn, 0)}, movement restriction ${vest.reduce((a, v) => a + v.rm, 0)}.` : ''}</p>` : '')) +
@@ -405,12 +429,13 @@ function painel(): string {
   if (tab === 'inv') return `<div class="space-y-4">${invUI()}</div>`;
   if (tab === 'vant') {
     const dis = vsub === 'd', P = pcs(s.vent), q = busca.toLowerCase();
-    const sel = s.vent.map((x, i) => ({ x, i, v: vById(x.id) })).map(({ x, i, v }) => row(v.nome + (x.o ? ` (${ATTRS.find(a => a[0] === x.o)?.[1] ?? SKN[x.o] ?? CATN[x.o]})` : ''), `<div class="flex items-center gap-3"><span class="tabular-nums ${v.dis ? 'text-emerald-400' : 'text-amber-300'}">${v.dis ? '+' + -x.c : '-' + x.c} CP</span><button data-act="vdel" data-k="${i}" class="${BT}">×</button></div>`, v.gn)).join('');
+    const sel = s.vent.map((x, i) => ({ x, i, v: vById(x.id) })).map(({ x, i, v }) => row(`<span ${v.desc ? `data-tip="${esc(v.desc)}" tabindex="0"` : ''}>${v.nome}</span>` + (x.o ? ` (${ATTRS.find(a => a[0] === x.o)?.[1] ?? SKN[x.o] ?? CATN[x.o]})` : ''), `<div class="flex items-center gap-3"><span class="tabular-nums ${v.dis ? 'text-emerald-400' : 'text-amber-300'}">${v.dis ? '+' + -x.c : '-' + x.c} CP</span><button data-act="vdel" data-k="${i}" class="${BT}">×</button></div>`, v.gn)).join('');
     const grupos = [...new Set(vantagens.filter(v => v.dis === dis).map(v => v.gn))].sort();
     const lista = grupos.map(g => `<details data-g="${g}" class="rounded-lg bg-slate-900/50 px-3" ${open.has(g) || q ? 'open' : ''}><summary class="cursor-pointer py-2 text-amber-300">${g}</summary>${vantagens.filter(v => v.dis === dis && v.gn === g).map(v => {
       const c = v.custos[0], m = motivo(v, c);
       const sl = v.custos.length > 1 ? `<select data-vc="${v.id}" class="field py-1">${v.custos.map(k => `<option>${k}</option>`).join('')}</select>` : `<span class="w-8 text-center tabular-nums text-sm">${c}</span>`;
-      return `<div data-n="${v.nome.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !v.nome.toLowerCase().includes(q) ? 'hidden' : ''}" title="${v.desc.replace(/"/g, '&quot;')}"><span class="text-sm">${v.nome}${APLICA.has(v.ef) ? ' <span class="rounded bg-emerald-900/60 px-1.5 text-[10px] text-emerald-300">on sheet</span>' : ''}</span><div class="flex items-center gap-2">${OPC(v.lista) ? `<select data-vo="${v.id}" class="field max-w-40 py-1">${OPC(v.lista)!.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>` : ''}${sl}<button data-act="vadd" data-k="${v.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950 disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>Add</button></div></div>`;
+      return `<div data-n="${v.nome.toLowerCase()}" class="flex items-center justify-between gap-3 border-t border-slate-800 py-2 ${q && !v.nome.toLowerCase().includes(q) ? 'hidden' : ''}">
+        <span class="text-sm" ${v.desc ? `data-tip="${esc(v.desc)}" tabindex="0"` : ''}>${v.nome}${APLICA.has(v.ef) ? ' <span class="rounded bg-emerald-900/60 px-1.5 text-[10px] text-emerald-300">on sheet</span>' : ''}</span><div class="flex items-center gap-2">${OPC(v.lista) ? `<select data-vo="${v.id}" class="field max-w-40 py-1">${OPC(v.lista)!.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>` : ''}${sl}<button data-act="vadd" data-k="${v.id}" class="rounded bg-slate-800 px-3 py-1 text-sm text-amber-300 hover:bg-amber-500 hover:text-slate-950 disabled:opacity-40" ${m ? `disabled title="${m}"` : ''}>Add</button></div></div>`;
     }).join('')}</details>`).join('');
     return card('Creation points', `<p class="text-sm text-slate-300">Free: <b class="tabular-nums ${P.g < 0 ? 'text-red-400' : 'text-amber-300'}">${P.g}</b>${P.d ? ` | Gift: ${P.d}` : ''}${P.p ? ` | Psychic: ${P.p}` : ''}${P.t ? ` | Background: ${P.t}` : ''}. Up to 3 disadvantages, each gives CP back.</p>${row('Extra CP', step('pcx', '', s.pcExtra), 'From level-ups: characteristic increases exchanged for CP')}${sel}`) +
       `<div class="flex gap-2">${[['v', 'Advantages'], ['d', 'Disadvantages']].map(([k, n]) => `<button data-act="vsub" data-k="${k}" class="rounded-full px-4 py-1.5 text-sm ${vsub === k ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 hover:bg-slate-800'}">${n}</button>`).join('')}<input data-q value="${busca}" placeholder="Search..." class="field min-w-0 flex-1"></div>` +
@@ -450,7 +475,8 @@ function render() {
   lastTab = tab;
   const claro = document.documentElement.classList.contains('light'), ruim = dpLivre() < 0;
   const acoes: [string, string, string][] = [['tema', ico(claro ? 'moon' : 'sun'), 'Theme'], ['print', ico('printer'), 'Print'], ['export', ico('download'), 'Export'], ['import', ico('upload'), 'Import'], ['reset', ico('rotate-ccw'), 'New']];
-  const tile = (l: string, v: string | number, cor = 'text-amber-300', bad = false, extra = '') => `<div class="stat ${bad ? 'ring-red-400/70' : ''}"><div class="stat-label">${l}</div><div class="text-base font-semibold tabular-nums ${bad ? 'text-red-400' : cor}">${v}</div>${extra}</div>`;
+  const tile = (l: string, v: string | number, cor = 'text-amber-300', bad = false, extra = '') => `<div class="stat cursor-help ${bad ? 'ring-red-400/70' : ''}" data-tip="${TIP_HUD[l] ?? ''}" tabindex="0"><div class="stat-label">${l}</div><div class="text-base font-semibold tabular-nums ${bad ? 'text-red-400' : cor}">${v}</div>${extra}</div>`;
+  hideTip();
   document.getElementById('app')!.innerHTML = `
   <div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] print:block">
     ${menuOpen ? '<div data-act="menu" class="fixed inset-0 z-30 bg-black/60 lg:hidden print:hidden"></div>' : ''}
@@ -684,9 +710,30 @@ document.getElementById('imp')!.addEventListener('change', async e => {
     else { s = { ...novo(), ...j }; save(); render(); }
   } catch { alert('Invalid file.'); }
 });
+/* Tooltip acessível: um único elemento flutuante, aberto por mouse, foco (teclado e toque) e fechado por Esc */
+const tipEl = document.createElement('div');
+tipEl.id = 'tip'; tipEl.setAttribute('role', 'tooltip');
+tipEl.className = 'pointer-events-none fixed left-0 top-0 z-50 hidden max-w-xs rounded-lg bg-slate-800 px-3 py-2 text-xs leading-relaxed text-slate-200 shadow-xl ring-1 ring-slate-600';
+document.body.appendChild(tipEl);
+let tipAlvo: HTMLElement | null = null;
+const hideTip = () => { tipEl.classList.add('hidden'); tipAlvo?.removeAttribute('aria-describedby'); tipAlvo = null; };
+const showTip = (el: HTMLElement) => {
+  const txt = el.dataset.tip; if (!txt) return;
+  hideTip(); tipAlvo = el; tipEl.textContent = txt; tipEl.classList.remove('hidden'); el.setAttribute('aria-describedby', 'tip');
+  const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)), y = r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8;
+  tipEl.style.transform = `translate(${x}px, ${y}px)`;
+};
+const tipDe = (e: Event) => (e.target as Element).closest?.('[data-tip]') as HTMLElement | null;
+document.addEventListener('pointerover', e => { if ((e as PointerEvent).pointerType === 'mouse') { const el = tipDe(e); if (el) showTip(el); } });
+document.addEventListener('pointerout', e => { if ((e as PointerEvent).pointerType === 'mouse' && tipDe(e)) hideTip(); });
+document.addEventListener('focusin', e => { const el = tipDe(e); if (el) showTip(el); });
+document.addEventListener('focusout', e => { if (tipDe(e)) hideTip(); });
+window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+
 render();
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { hideTip(); if (menuOpen) { menuOpen = false; render(); } } });
 
 app.addEventListener('keydown', e => {
   const alvo = (e.target as Element).closest?.('[data-act="esf"][role="button"]');

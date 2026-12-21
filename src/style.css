@@ -92,6 +92,17 @@ html.light {
 .sx[aria-disabled="true"] text { font-size: 7px; }
 .sx:hover text, .sx:focus-visible text { opacity: 1 !important; }
 
+/* Microinterações e refinamento mobile */
+.btn:active { transform: scale(0.96); }
+summary { list-style: none; position: relative; padding-right: 1.75rem; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; position: absolute; right: 0.5rem; top: 50%; width: 0.45rem; height: 0.45rem; margin-top: -0.35rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; opacity: 0.55; transform: rotate(45deg); transition: transform 0.2s ease; }
+details[open] > summary::after { transform: rotate(225deg); margin-top: -0.15rem; }
+summary:focus-visible { outline: 2px solid var(--color-amber-400); outline-offset: 2px; border-radius: 0.5rem; }
+[data-tip]:focus-visible { outline: 2px solid var(--color-amber-400); outline-offset: 2px; border-radius: 0.25rem; }
+@media (pointer: coarse) { .btn { min-height: 2.5rem; min-width: 2.5rem; } }
+@media (max-width: 640px) { .field { font-size: 1rem; } }
+
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fade 0.22s ease-out; }
 @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } * { transition-duration: 0.01ms !important; } }
