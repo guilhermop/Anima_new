@@ -273,7 +273,7 @@ const metaTree = () => {
     const own = s.esf.includes(n.p), m = own ? '' : esfMotivo(n), st = own ? 'own' : m ? 'blocked' : 'avail', es = esfDe(n.s), x = px(POS[n.p][0]), y = py(POS[n.p][1]);
     const nome = es.nome.length > 17 ? es.nome.slice(0, 16) + '…' : es.nome;
     const tip = `#${n.p} ${es.nome} (cost ${n.c}${n.min ? ', min. level ' + n.min : ''}). ${own ? 'Acquired. Click to remove.' : m || 'Available. Click to acquire.'}`;
-    return `<g data-act="esf" data-k="${n.p}" role="button" tabindex="0" aria-label="${esc(tip)}" aria-disabled="${st === 'blocked'}" class="sx ${st === 'blocked' ? 'cursor-not-allowed' : 'cursor-pointer'}"><title>${esc(tip)}</title><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="${own ? 7 : 6}" class="sx-dot ${st === 'own' ? 'fill-amber-400 stroke-amber-200' : st === 'avail' ? 'fill-emerald-400 stroke-emerald-200' : 'fill-slate-800 stroke-wine-400'}" stroke-width="2"/><text x="${x}" y="${y - 11}" text-anchor="middle" font-size="8" class="${ARCH_FILL[es.arch]} ${st === 'blocked' ? 'opacity-60' : ''} pointer-events-none">${esc(nome)}</text></g>`;
+    return `<g data-act="esf" data-k="${n.p}" role="button" tabindex="0" aria-label="${esc(tip)}" aria-disabled="${st === 'blocked'}" class="sx ${st === 'blocked' ? 'cursor-not-allowed' : 'cursor-pointer'}"><title>${esc(tip)}</title><circle cx="${x}" cy="${y}" r="14" fill="transparent"/><circle cx="${x}" cy="${y}" r="${own ? 7 : 6}" class="sx-dot ${st === 'own' ? 'fill-amber-400 stroke-amber-200' : st === 'avail' ? 'fill-emerald-400 stroke-emerald-200' : 'fill-slate-800 stroke-wine-400'}" stroke-width="2"/><text x="${x}" y="${y - 11}" text-anchor="middle" font-size="8" class="${ARCH_FILL[es.arch]} pointer-events-none">${esc(nome)}</text></g>`;
   });
   return `<div class="overflow-x-auto rounded-xl bg-slate-950 p-2 ring-1 ring-slate-700/70"><svg viewBox="40 5 820 590" class="mx-auto h-auto w-full min-w-[860px]" role="group" aria-label="Arcana Sephirah tree">${links.join('')}${nodes.join('')}</svg></div>`;
 };
@@ -630,13 +630,7 @@ app.addEventListener('click', e => {
   else if (act === 'menu') menuOpen = !menuOpen;
   else if (act === 'avatar') { document.getElementById('avt')!.click(); return; }
   else if (act === 'avatardel') s.avatar = '';
-  else if (act === 'print') {
-    tab = 'sheet'; busca = ''; render();
-    const had = document.documentElement.classList.contains('light');
-    document.documentElement.classList.add('light');
-    window.addEventListener('afterprint', () => { if (!had) document.documentElement.classList.remove('light'); render(); }, { once: true });
-    window.print(); return;
-  }
+  else if (act === 'print') { tab = 'sheet'; busca = ''; menuOpen = false; render(); window.print(); return; }
   else if (act === 'reset') { if (!confirm('Start a new character?')) return; s = novo(); }
   else if (act === 'import') { document.getElementById('imp')!.click(); return; }
   else if (act === 'export') {
@@ -730,6 +724,11 @@ document.addEventListener('pointerout', e => { if ((e as PointerEvent).pointerTy
 document.addEventListener('focusin', e => { const el = tipDe(e); if (el) showTip(el); });
 document.addEventListener('focusout', e => { if (tipDe(e)) hideTip(); });
 window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+
+/* Impressão: força o tema claro (papel) em qualquer caminho, inclusive Ctrl+P, e restaura depois */
+let claroAntes: boolean | null = null;
+window.addEventListener('beforeprint', () => { const h = document.documentElement.classList; if (claroAntes === null) claroAntes = h.contains('light'); h.add('light'); });
+window.addEventListener('afterprint', () => { if (claroAntes === false) document.documentElement.classList.remove('light'); claroAntes = null; render(); });
 
 render();
 
